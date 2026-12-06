@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QR-Code-Generator</title>
+<style>
+:root{--bg:#eef2f0;--card:#fff;--ink:#16302b;--muted:#5b6f6a;--line:#c9d6d1;--accent:#0f6b5c;--accent-ink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#10191a;--card:#18262a;--ink:#e6f0ed;--muted:#93a8a2;--line:#2c4247;--accent:#4fc3a8;--accent-ink:#06201b}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--bg);color:var(--ink);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif}
+main{width:100%;max-width:440px;background:var(--card);border:2px solid var(--ink);border-radius:14px;padding:24px;box-shadow:6px 6px 0 var(--accent)}
+h1{margin:0 0 6px;font-size:1.6rem}
+p{margin:0 0 18px;color:var(--muted);line-height:1.5}
+label{font-weight:700;display:block;margin-bottom:6px}
+input[type=text]{width:100%;padding:12px;font-size:1rem;border:2px solid var(--line);border-radius:8px;background:transparent;color:var(--ink)}
+input:focus,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#out{margin:20px 0;display:flex;justify-content:center;min-height:260px;align-items:center;border:2px dashed var(--line);border-radius:10px;padding:10px}
+#out canvas{max-width:100%;height:auto;image-rendering:pixelated}
+#hint{color:var(--muted);text-align:center;margin:0}
+button{width:100%;padding:13px;font-size:1rem;font-weight:700;border:0;border-radius:8px;background:var(--accent);color:var(--accent-ink);cursor:pointer}
+button:disabled{opacity:.4;cursor:not-allowed}
+</style>
+</head>
+<body>
+<main>
+  <h1>QR-Code erstellen</h1>
+  <p>Gib einen Text oder Link ein. Der QR-Code erscheint sofort. Die App arbeitet komplett offline.</p>
+  <label for="txt">Text oder Link</label>
+  <input id="txt" type="text" placeholder="https://beispiel.de" autocomplete="off">
+  <div id="out"><p id="hint">Noch nichts eingegeben</p></div>
+  <button id="dl" disabled>Als JPG herunterladen</button>
+</main>
+<script>
+/* Eigener QR-Code-Rechner (Byte-Modus, Fehlerkorrektur M, Versionen 1-10, bis ca. 210 Zeichen) */
+var QR=(function(){
+var DATA=[0,16,28,44,64,86,108,124,154,182,216],
+    ECC=[0,10,16,26,18,24,16,18,22,22,26],
+    NB=[0,1,1,1,2,2,4,4,4,5,5],
+    ALIGN=[0,[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50]];
+function mul(x,y){var z=0;for(var i=7;i>=0;i--){z=(z<<1)^((z>>>7)*0x11D);z^=((y>>>i)&1)*x}return z}
+function rsDiv(d){var r=[],i,j,root=1;for(i=0;i<d-1;i++)r.push(0);r.push(1);
+  for(i=0;i<d;i++){for(j=0;j<d;j++){r[j]=mul(r[j],root);if(j+1<d)r[j]^=r[j+1]}root=mul(root,2)}return r}
+function rsRem(data,div){var r=div.map(function(){return 0});
+  data.forEach(function(b){var f=b^r.shift();r.push(0);div.forEach(function(c,i){r[i]^=mul(c,f)})});return r}
+var MF=[function(x,y){return (x+y)%2==0},function(x,y){return y%2==0},function(x,y){return x%3==0},
+ function(x,y){return (x+y)%3==0},function(x,y){return (Math.floor(x/3)+Math.floor(y/2))%2==0},
+ function(x,y){return x*y%2+x*y%3==0},function(x,y){return (x*y%2+x*y%3)%2==0},
+ function(x,y){return ((x+y)%2+x*y%3)%2==0}];
+function penalty(m,n){var p=0,i,j,t,d=0;
+  for(t=0;t<2;t++)for(i=0;i<n;i++){var run=1;for(j=1;j<n;j++){
+    var a=t?m[j][i]:m[i][j],b=t?m[j-1][i]:m[i][j-1];
+    if(a==b){run++;if(run==5)p+=3;else if(run>5)p++}else run=1}}
+  for(i=0;i<n-1;i++)for(j=0;j<n-1;j++){var c=m[i][j];if(c==m[i][j+1]&&c==m[i+1][j]&&c==m[i+1][j+1])p+=3}
+  m.forEach(function(r){r.forEach(function(c){if(c)d++})});
+  return p+Math.floor(Math.abs(d*20-n*n*10)/(n*n))*10}
+function make(text){
+  var bytes=Array.from(new TextEncoder().encode(text)),v,i,j,k,bits=[];
+  for(v=1;v<=10;v++){if(4+(v<10?8:16)+bytes.length*8<=DATA[v]*8)break}
+  if(v>10)throw new Error('zu lang');
+  function put(val,len){for(var q=len-1;q>=0;q--)bits.push((val>>>q)&1)}
+  put(4,4);put(bytes.length,v<10?8:16);bytes.forEach(function(b){put(b,8)});
+  var cap=DATA[v]*8;put(0,Math.min(4,cap-bits.length));
+  while(bits.length%8)bits.push(0);
+  for(var pad=0xEC;bits.length<cap;pad^=0xEC^0x11)put(pad,8);
+  var cw=[];for(i=0;i<bits.length;i+=8){var by=0;for(j=0;j<8;j++)by=by<<1|bits[i+j];cw.push(by)}
+  var nb=NB[v],ne=ECC[v],ns=nb-cw.length%nb,sl=Math.floor(cw.length/nb),div=rsDiv(ne),blocks=[];k=0;
+  for(i=0;i<nb;i++){var len=sl+(i<ns?0:1),d=cw.slice(k,k+len);k+=len;blocks.push({d:d,e:rsRem(d,div)})}
+  var all=[];
+  for(i=0;i<sl+1;i++)blocks.forEach(function(b){if(i<b.d.length)all.push(b.d[i])});
+  for(i=0;i<ne;i++)blocks.forEach(function(b){all.push(b.e[i])});
+  var n=v*4+17,m=[],f=[];
+  for(i=0;i<n;i++){m.push(new Array(n).fill(false));f.push(new Array(n).fill(false))}
+  function set(x,y,dk){m[y][x]=!!dk;f[y][x]=true}
+  for(i=0;i<n;i++){set(6,i,i%2==0);set(i,6,i%2==0)}
+  function finder(cx,cy){for(var dy=-4;dy<=4;dy++)for(var dx=-4;dx<=4;dx++){
+    var dist=Math.max(Math.abs(dx),Math.abs(dy)),x=cx+dx,y=cy+dy;
+    if(x>=0&&x<n&&y>=0&&y<n)set(x,y,dist!=2&&dist!=4)}}
+  finder(3,3);finder(n-4,3);finder(3,n-4);
+  var ap=ALIGN[v],last=ap.length-1;
+  for(i=0;i<ap.length;i++)for(j=0;j<ap.length;j++){
+    if((i==0&&j==0)||(i==0&&j==last)||(i==last&&j==0))continue;
+    for(var dy=-2;dy<=2;dy++)for(var dx=-2;dx<=2;dx++)set(ap[i]+dx,ap[j]+dy,Math.max(Math.abs(dx),Math.abs(dy))!=1)}
+  function fmt(mask){
+    var data=mask,rem=data,q;for(q=0;q<10;q++)rem=(rem<<1)^((rem>>>9)*0x537);
+    var b=((data<<10)|rem)^0x5412;function g(x){return (b>>>x)&1}
+    for(q=0;q<=5;q++)set(8,q,g(q));set(8,7,g(6));set(8,8,g(7));set(7,8,g(8));
+    for(q=9;q<15;q++)set(14-q,8,g(q));
+    for(q=0;q<8;q++)set(n-1-q,8,g(q));
+    for(q=8;q<15;q++)set(8,n-15+q,g(q));
+    set(8,n-8,true)}
+  fmt(0);
+  if(v>=7){var rem=v,q;for(q=0;q<12;q++)rem=(rem<<1)^((rem>>>11)*0x1F25);
+    var vb=v<<12|rem;for(q=0;q<18;q++){var bit=(vb>>>q)&1,a=n-11+q%3,b=Math.floor(q/3);set(a,b,bit);set(b,a,bit)}}
+  var idx=0;
+  for(var right=n-1;right>=1;right-=2){if(right==6)right=5;
+    for(var vert=0;vert<n;vert++)for(j=0;j<2;j++){
+      var x=right-j,up=((right+1)&2)==0,y=up?n-1-vert:vert;
+      if(!f[y][x]&&idx<all.length*8){m[y][x]=((all[idx>>>3]>>>(7-(idx&7)))&1)==1;idx++}}}
+  function applyMask(mk){for(var y=0;y<n;y++)for(var x=0;x<n;x++)if(!f[y][x]&&MF[mk](x,y))m[y][x]=!m[y][x]}
+  var best=0,bp=1e9;
+  for(k=0;k<8;k++){applyMask(k);fmt(k);var pp=penalty(m,n);if(pp<bp){bp=pp;best=k}applyMask(k)}
+  applyMask(best);fmt(best);
+  return {size:n,get:function(x,y){return m[y][x]}}}
+return {make:make}})();
+
+var txt=document.getElementById('txt'),out=document.getElementById('out'),dl=document.getElementById('dl'),canvas=null;
+function msg(t){out.innerHTML='';var p=document.createElement('p');p.id='hint';p.textContent=t;out.appendChild(p)}
+function draw(){
+  var v=txt.value.trim();canvas=null;dl.disabled=true;
+  if(!v){msg('Noch nichts eingegeben');return}
+  var q;try{q=QR.make(v)}catch(e){msg('Der Text ist zu lang (maximal ca. 210 Zeichen).');return}
+  var n=q.size,quiet=4,scale=Math.max(4,Math.floor(1000/(n+quiet*2))),size=(n+quiet*2)*scale;
+  canvas=document.createElement('canvas');canvas.width=canvas.height=size;
+  var c=canvas.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,size,size);c.fillStyle='#000';
+  for(var y=0;y<n;y++)for(var x=0;x<n;x++)if(q.get(x,y))c.fillRect((x+quiet)*scale,(y+quiet)*scale,scale,scale);
+  canvas.style.width='260px';out.innerHTML='';out.appendChild(canvas);dl.disabled=false}
+txt.addEventListener('input',draw);
+dl.addEventListener('click',function(){
+  if(!canvas)return;
+  var a=document.createElement('a');a.href=canvas.toDataURL('image/jpeg',0.95);a.download='qr-code.jpg';
+  document.body.appendChild(a);a.click();a.remove()});
+</script>
+</body>
+</html>

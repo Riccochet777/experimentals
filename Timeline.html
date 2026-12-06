@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Timeline – Activity timeline</title>
+<style>
+  :root {
+    --grid: #1d2733; --line: #c9ced6; --sec: #8fd67a; --sec-lt: #dff2d6;
+    --day: #dbe8f6; --day-alt: #a9c8ea; --head: #d9d9d9; --yellow: #ffff00;
+    --muted: #9aa3ad; --bg: #1b2533; --foot: #c9d3df;
+    --btn-top: #4a7bb0; --btn-bot: #284f7c; --btn-edge: #142c47;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; font: 13px "Calibri", "Segoe UI", Arial, sans-serif; color: var(--grid); background: var(--bg); }
+
+  /* Kopfbereich */
+  .top { display: grid; grid-template-columns: 220px 420px 250px 1fr; gap: 12px; align-items: stretch; margin-bottom: 10px; }
+  .logo { background: var(--bg); display: flex; align-items: center; justify-content: center; height: 84px; }
+  .neon { position: relative; font: italic bold 50px/1.15 "Brush Script MT", "Segoe Script", cursive; letter-spacing: 1px; }
+  .neon span { display: block; padding: 0 14px 6px; white-space: nowrap; }
+  .neon .glass, .neon .shine { position: absolute; inset: 0; color: transparent; -webkit-background-clip: text; background-clip: text; }
+  .neon .glow { color: rgba(140, 235, 255, .55);
+    text-shadow: 0 0 2px #fff, 0 0 6px #6ff0ff, 0 0 14px #19c8ff, 0 0 28px #0a8cff, 0 0 46px rgba(10,140,255,.6),
+                 4px 7px 6px rgba(0,0,0,.85), 6px 12px 18px rgba(0,0,0,.6); }
+  .neon .glass { -webkit-text-stroke: .7px rgba(255,255,255,.75);
+    background-image: linear-gradient(180deg, #ffffff 0%, #e6fdff 30%, #9eeaff 48%, #35c4ff 52%, #7fe0ff 75%, #effdff 100%); }
+  .neon .shine { opacity: 0; background-repeat: no-repeat; background-size: 260% 100%;
+    background-image: linear-gradient(90deg, transparent 42%, rgba(255,255,255,.95) 50%, transparent 58%);
+    -webkit-mask-image: linear-gradient(to bottom, transparent var(--a), #000 var(--b), #000 var(--c), transparent var(--d));
+            mask-image: linear-gradient(to bottom, transparent var(--a), #000 var(--b), #000 var(--c), transparent var(--d)); }
+  .neon .shine.run { animation: shine 1.8s ease-in-out; }
+  @keyframes shine {
+    0%   { opacity: 0; background-position: var(--from) 0; }
+    15%  { opacity: 1; }
+    85%  { opacity: 1; }
+    100% { opacity: 0; background-position: var(--to) 0; }
+  }
+  .annot { position: relative; height: 84px; }
+  /* glass-neon frame in the colours of the "Timeline" title */
+  .annot .rich { position: absolute; top: 0; left: 0; z-index: 20; display: block; padding: 4px 10px;
+                 width: 100%; height: 100%; min-width: 100%; min-height: 100%; max-width: 95vw; max-height: 85vh;
+                 resize: both; overflow: auto; color: var(--grid); outline: none;
+                 white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; border-radius: 12px;
+                 border: 1.5px solid rgba(220, 250, 255, .95);
+                 background: linear-gradient(180deg, #ffffff 0%, #f6fdff 55%, #e9f9ff 100%);
+                 box-shadow: inset 0 1px 0 rgba(255,255,255,.95), inset 0 0 10px rgba(53,196,255,.28),
+                             0 0 2px #fff, 0 0 6px #6ff0ff, 0 0 14px #19c8ff, 0 0 26px rgba(10,140,255,.55),
+                             4px 7px 12px rgba(0,0,0,.55);
+                 transition: box-shadow .2s; }
+  .annot .rich:focus { box-shadow: inset 0 1px 0 rgba(255,255,255,.95), inset 0 0 12px rgba(53,196,255,.35),
+                             0 0 3px #fff, 0 0 9px #6ff0ff, 0 0 20px #19c8ff, 0 0 36px rgba(10,140,255,.65),
+                             4px 7px 12px rgba(0,0,0,.55); }
+  .annot .rich.big { box-shadow: inset 0 1px 0 rgba(255,255,255,.95), inset 0 0 10px rgba(53,196,255,.28),
+                             0 0 2px #fff, 0 0 6px #6ff0ff, 0 0 14px #19c8ff, 0 0 26px rgba(10,140,255,.55),
+                             0 14px 34px rgba(0,0,0,.7); }
+  .annot .rich:empty::before { content: attr(data-placeholder); color: #bbb; pointer-events: none; }
+  .year { display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .badge { position: relative; width: 96px; height: 40px; display: flex; align-items: center; justify-content: center;
+           color: #fff; font-size: 26px; background: linear-gradient(#9aa4b0, #000 55%, #222);
+           clip-path: path('M17 0H79Q82.6 0 83.8 3.6L94.7 36.2Q96 40 92 40H4Q0 40 1.3 36.2L12.2 3.6Q13.4 0 17 0Z');
+           text-shadow: 0 1px 2px #000; }
+  .toolbar { position: relative; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .legend { position: absolute; top: 100%; left: 0; z-index: 10; margin-top: 6px; padding: 12px 16px 14px;
+            background: #243246; color: #e8eef5; border: 1px solid #3c5270; border-radius: 8px;
+            box-shadow: 0 10px 28px rgba(0,0,0,.6); }
+  .legend h3 { margin: 0 0 10px; font-size: 14px; font-weight: 600; }
+  .legend-grid { display: grid; grid-template-columns: 70px auto; gap: 7px 12px; align-items: center; }
+  .legend .sw { height: 14px; border-radius: 3px; background: #fff; border: 1px solid #3c5270; }
+  td.empty { background: #fff; color: #5f6b78; font-style: italic; padding: 6px 10px; height: 30px; border-radius: 6px; }
+  .toolbar .status { color: var(--foot); margin-left: 8px; }
+  .toolbar select { font: inherit; color: #fff; padding: 3px 6px; border-radius: 5px; cursor: pointer; margin-bottom: 3px;
+                    border: 1px solid var(--btn-edge); background: linear-gradient(var(--btn-top), var(--btn-bot));
+                    box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 3px 0 var(--btn-edge), 0 4px 6px rgba(0,0,0,.45); }
+  .toolbar select option { color: var(--grid); background: #fff; }
+  .fxbar { display: inline-flex; gap: 4px; align-items: center; padding: 2px 6px; border-radius: 6px;
+           background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); }
+  .fxbar.off { opacity: .45; pointer-events: none; }
+  .fxbar button { padding: 2px 0; width: 28px; }
+  .fxbar button.on { background: linear-gradient(#1d3f66, #2c5a8c); transform: translateY(2px);
+                     box-shadow: inset 0 2px 4px rgba(0,0,0,.55), 0 1px 0 var(--btn-edge); }
+  .fxbar input[type=color] { width: 30px; height: 24px; min-height: 0; padding: 0; margin-bottom: 3px; cursor: pointer;
+                             border: 1px solid var(--btn-edge); border-radius: 4px; background: #fff; }
+  button { font: inherit; cursor: pointer; color: #fff; padding: 4px 12px; border-radius: 5px;
+           border: 1px solid var(--btn-edge); background: linear-gradient(var(--btn-top), var(--btn-bot));
+           text-shadow: 0 -1px 0 rgba(0,0,0,.35);
+           box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 3px 0 var(--btn-edge), 0 4px 6px rgba(0,0,0,.45);
+           transition: filter .1s, transform .05s, box-shadow .05s; margin-bottom: 3px; }
+  button:hover { filter: brightness(1.12); }
+  button:active { transform: translateY(2px);
+           box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 1px 0 var(--btn-edge), 0 2px 3px rgba(0,0,0,.45); }
+  button:focus-visible { outline: 2px solid #f5c542; outline-offset: 2px; }
+  button.nav { padding: 0 7px; font-size: 12px; line-height: 18px; }
+  button.mini { padding: 0; width: 18px; font-size: 13px; line-height: 13px; font-weight: bold; margin: 0 1px 2px;
+                box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 2px 0 var(--btn-edge), 0 2px 3px rgba(0,0,0,.45); }
+  button.mini:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--btn-edge); }
+  button.mini.add { color: #a6f0a6; }
+  button.mini.del { color: #ffb0b0; }
+  td.ops, th.ops { padding: 0 2px; text-align: left; }
+
+  /* Raster */
+  .wrap { overflow-x: auto; scrollbar-width: none; }
+  .wrap::-webkit-scrollbar { display: none; }
+  /* own scrollbar: 40 % of the visible width */
+  .hscroll { position: relative; width: 40%; height: 12px; margin-top: 6px; border-radius: 6px; cursor: pointer;
+             background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); }
+  .hscroll[hidden] { display: none; }
+  .hscroll .thumb { position: absolute; top: 1px; bottom: 1px; min-width: 24px; border-radius: 5px; cursor: grab;
+                    background: linear-gradient(var(--btn-top), var(--btn-bot)); border: 1px solid var(--btn-edge);
+                    box-shadow: inset 0 1px 0 rgba(255,255,255,.3); touch-action: none; }
+  .hscroll .thumb:hover, .hscroll .thumb.drag { filter: brightness(1.15); }
+  .hscroll .thumb.drag { cursor: grabbing; }
+  html { scrollbar-width: none; background: var(--bg); }
+  html::-webkit-scrollbar { display: none; }
+  /* own page scrollbar: 40 % of the window height, vertically centred */
+  .vscroll { position: fixed; right: 4px; top: 30vh; height: 40vh; width: 12px; z-index: 30; border-radius: 6px; cursor: pointer;
+             background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); }
+  .vscroll[hidden] { display: none; }
+  .vscroll .thumb { position: absolute; left: 1px; right: 1px; min-height: 24px; border-radius: 5px; cursor: grab;
+                    background: linear-gradient(90deg, var(--btn-top), var(--btn-bot)); border: 1px solid var(--btn-edge);
+                    box-shadow: inset 1px 0 0 rgba(255,255,255,.3); touch-action: none; }
+  .vscroll .thumb:hover, .vscroll .thumb.drag { filter: brightness(1.15); }
+  .vscroll .thumb.drag { cursor: grabbing; }
+  /* separate borders: border-radius does not work on cells with border-collapse */
+  table { border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+  col.c-seq { width: 220px; } col.c-act { width: 420px; } col.c-eff { width: 120px; }
+  col.c-pct { width: 60px; } col.c-bar { width: 80px; } col.c-day { width: 44px; }
+  col.c-sum { width: 60px; } col.c-ops { width: 66px; } col.c-sp { width: 8px; }
+  .grip { display: inline-block; width: 14px; cursor: grab; color: #8fa0b3; font-size: 14px; line-height: 16px;
+          vertical-align: middle; user-select: none; }
+  .grip:hover { color: #fff; }
+  tr.dragging td:not(.ops) { opacity: .45; }
+  tr.drop-before td:not(.ops):not(.sp) { box-shadow: inset 0 3px 0 #f5c542; }
+  tr.drop-after td:not(.ops):not(.sp) { box-shadow: inset 0 -3px 0 #f5c542; }
+  th, td { padding: 0 3px; height: 18px; white-space: nowrap; overflow: hidden; }
+  th { font-weight: normal; }
+  /* spacer columns between the blocks (a thick cell border would spoil the rounded corners) */
+  .sp { padding: 0; }
+  tbody td { background: #fff; }
+  tbody td.sp { background: transparent; }
+  tbody td.ops { background: transparent; }
+  .monthrow th.month { background: #fff; border: 1px solid #4a9a4a; border-radius: 6px; font-weight: bold; font-size: 14px; height: 22px; }
+  .headrow th.lbl { background: var(--head); text-align: left; }
+  .headrow th.lbl.r, tr.sec td.seq, tr.sec td.act { border-radius: 6px; }
+  .headrow th.joinR, tr.sec td.eff { border-radius: 6px 0 0 6px; }
+  .headrow th.joinL, tr.sec td.bar { border-radius: 0 6px 6px 0; }
+  tr.item.last td.seq, tr.item.last td.act-i { border-radius: 0 0 6px 6px; }
+  tr.item.last td.eff { border-bottom-left-radius: 6px; }
+  tr.item.last td.bar { border-bottom-right-radius: 6px; }
+  tr.item.end td.d1 { border-bottom-left-radius: 6px; }
+  tr.item.end td.dl { border-bottom-right-radius: 6px; }
+  tr.item.end td.sum { border-bottom-left-radius: 6px; border-bottom-right-radius: 6px; }
+  .headrow th.resizable { position: relative; }
+  .resizer { position: absolute; top: 0; right: 0; width: 8px; height: 100%; cursor: col-resize; touch-action: none;
+             background: linear-gradient(90deg, transparent 3px, #8a96a6 3px, #8a96a6 5px, transparent 5px); }
+  .resizer:hover, .resizer.active { background: #4a7bb0; }
+  .headrow th.center { text-align: center; }
+  .headrow th:last-child { background: #fff; border-radius: 6px; }
+  .headrow th.d { background: var(--day); border: 1px solid var(--grid); border-left-width: 0; text-align: center; }
+  .headrow th.d.d1 { border-left-width: 1px; border-top-left-radius: 6px; }
+  .headrow th.d.dl { border-top-right-radius: 6px; }
+  .headrow th.d.alt { background: var(--day-alt); }
+  .headrow th.d.we { font-style: italic; color: #b02020; }
+  td.d { border-right: 1px solid var(--grid); background: var(--day); padding: 0; }
+  td.d.d1 { border-left: 1px solid var(--grid); }
+  td.d.alt { background: var(--day-alt); }
+  td.d.today, th.d.today { box-shadow: inset 0 0 0 2px #e07b00; }
+  tr.item td.d { border-bottom: 1px solid var(--grid); }
+  tr.sec td.d { border-bottom: 1px solid var(--grid); }
+  tr.sec td.seq, tr.sec td.act { box-shadow: inset 0 0 0 1px var(--grid); }
+  tr.sec td.eff { box-shadow: inset 1px 0 0 var(--grid), inset 0 1px 0 var(--grid), inset 0 -1px 0 var(--grid); }
+  tr.sec td.pct { box-shadow: inset 0 1px 0 var(--grid), inset 0 -1px 0 var(--grid); }
+  tr.sec td.bar { box-shadow: inset -1px 0 0 var(--grid), inset 0 1px 0 var(--grid), inset 0 -1px 0 var(--grid); }
+  tr.sec td.seq { background: var(--sec); text-align: center; font-style: italic; }
+  tr.sec td.act { background: var(--sec-lt); }
+  tr.sec td.seq, tr.sec td.act { position: relative; }
+  tr.sec td.act { padding-right: 20px; }
+  .swatch { position: absolute; right: 3px; top: 50%; transform: translateY(-50%); width: 14px; height: 14px; min-height: 0;
+            padding: 0; border: 1px solid rgba(0,0,0,.4); border-radius: 3px; background: none; cursor: pointer;
+            opacity: 0; transition: opacity .15s; }
+  .swatch::-webkit-color-swatch-wrapper { padding: 0; }
+  .swatch::-webkit-color-swatch { border: 0; border-radius: 2px; }
+  tr.sec:hover .swatch, .swatch:focus { opacity: 1; }
+  tr.sec td.d { background: #fff; border-right: 0; }
+  tr.sec td.eff, tr.sec td.pct { font-weight: bold; font-style: italic; text-align: center; }
+  td.eff { text-align: center; }
+  td.pct { text-align: right; font-style: italic; }
+  td.pct.over { color: #d01010; }
+  td.bar { padding: 2px 4px; }
+  td.bar div { height: 13px; border-radius: 3px; }
+  td.sum { text-align: right; color: var(--muted); }
+  td.ops { text-align: center; }
+  td.seq input { text-align: center; }
+  input { width: 100%; border: 0; background: transparent; font: inherit; color: inherit; padding: 0; outline: none; min-height: 17px; border-radius: 3px; }
+  input:focus { background: #fffbe0; outline: 1px solid #e0b000; }
+  .cell.rich { display: block; width: 100%; min-height: 17px; padding: 0 2px; line-height: 1.3; outline: none; cursor: text; border-radius: 3px;
+               resize: vertical; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; scrollbar-width: thin; }
+  td.seq .cell.rich { text-align: center; }
+  .cell.rich:focus { background: #fffbe0; outline: 1px solid #e0b000; }
+  input.num { text-align: center; }
+  td.eff input { text-align: center; }
+
+  tfoot td.ylw { background: var(--yellow); text-align: center; height: 20px; border-top: 6px solid var(--bg); border-bottom: 6px solid var(--bg);
+                 border-radius: 6px / 12px; }
+  tfoot td.ylw i { font-style: italic; }
+  tfoot td.ds { text-align: center; color: var(--foot); border-left: 1px solid rgba(255,255,255,.12); }
+  tfoot td.ws { text-align: center; color: var(--foot); border-left: 1px solid rgba(255,255,255,.12); border-right: 1px solid rgba(255,255,255,.12); }
+  tfoot td.ms { text-align: center; color: #fff; font-weight: bold; padding-top: 4px; }
+  tfoot td.ws small { color: #8fa0b3; }
+
+  @media print {
+    @page { size: A3 landscape; margin: 8mm; }
+    html { background: #fff; }
+    body { padding: 0; --bg: #fff; --foot: #5f6b78; }
+    tfoot td.ms { color: var(--grid); }
+    .toolbar, button, .hscroll, .vscroll, .swatch { display: none !important; }
+    input:focus { background: transparent; outline: 0; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="logo"><div class="neon" aria-label="Timeline">
+    <span class="glow" aria-hidden="true">Timeline</span>
+    <span class="glass" aria-hidden="true">Timeline</span>
+    <span class="shine" id="shine" aria-hidden="true">Timeline</span>
+  </div></div>
+  <div class="annot"><div id="annot" class="rich" contenteditable="true" data-i18n-ph="annot" data-placeholder="Annotation"></div></div>
+  <div class="year">
+    <button class="nav" id="yPrev" data-i18n-title="yPrev">&#9664;</button>
+    <div class="badge" id="year">2026</div>
+    <button class="nav" id="yNext" data-i18n-title="yNext">&#9654;</button>
+  </div>
+  <div class="toolbar">
+    <button id="addSec" data-i18n="addSec"></button>
+    <button id="today" data-i18n="today"></button>
+    <button id="saveJson" data-i18n="saveJson" data-i18n-title="saveJsonT"></button>
+    <button id="loadJson" data-i18n="loadJson" data-i18n-title="loadJsonT"></button>
+    <button id="saveHtml" data-i18n="saveHtml" data-i18n-title="saveHtmlT"></button>
+    <button id="print" data-i18n="print"></button>
+    <button id="legendBtn" data-i18n="legend" data-i18n-title="legendT"></button>
+    <button id="fsBtn" data-i18n="fsOn" data-i18n-title="fsT"></button>
+    <select id="lang" data-i18n-title="langT">
+      <option value="en">English</option>
+      <option value="de">Deutsch</option>
+      <option value="bg">Български</option>
+      <option value="nl">Nederlands</option>
+    </select>
+    <div class="legend" id="legend" hidden></div>
+    <input type="file" id="file" accept=".json,application/json" hidden>
+    <span class="fxbar off" id="fxbar">
+      <button id="fxB" data-i18n-title="fxB"><b>B</b></button>
+      <button id="fxI" data-i18n-title="fxI"><i>I</i></button>
+      <button id="fxS" data-i18n-title="fxS"><s>S</s></button>
+      <input type="color" id="fxC" value="#1d2733" data-i18n-title="fxC">
+      <select id="fxZ" data-i18n-title="fxZ"></select>
+      <button id="fxX" data-i18n-title="fxX">&#10005;</button>
+    </span>
+    <span class="status" id="status"></span>
+  </div>
+</div>
+
+<div class="wrap" id="wrap"></div>
+<div class="hscroll" id="hscroll" hidden><div class="thumb" id="hthumb"></div></div>
+<div class="vscroll" id="vscroll" hidden><div class="thumb" id="vthumb"></div></div>
+
+<script id="tl-data" type="application/json"></script>
+<script>
+(() => {
+  'use strict';
+  const TEMPLATE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+  const STORE_KEY = 'timeline-v1';
+  const LANG_KEY = 'timeline-lang';
+  const COLW_KEY = 'timeline-colw';
+  const COLW_DEFAULT = { seq: 220, act: 420 };
+  const COLW_MIN = { seq: 100, act: 150 };
+  const colW = (() => {
+    try { return { ...COLW_DEFAULT, act: Number(localStorage.getItem('timeline-actw')) || COLW_DEFAULT.act, ...JSON.parse(localStorage.getItem(COLW_KEY) || '{}') }; }
+    catch { return { ...COLW_DEFAULT }; }
+  })();
+
+  // ---------- Texts ----------
+  const I18N = {
+    en: {
+      locale: 'en-GB', title: 'Timeline – Activity timeline', annot: 'Annotation',
+      addSec: '+ Section', today: 'Today', saveJson: 'Save (JSON)', saveJsonT: 'Download data as JSON file',
+      loadJson: 'Load (JSON)', loadJsonT: 'Import a JSON file', saveHtml: 'Save as HTML',
+      saveHtmlT: 'Save this page including all data as a standalone HTML file', print: 'Print / PDF',
+      legend: 'Legend', legendT: 'Show colour scale', langT: 'Language',
+      yPrev: 'Previous year', yNext: 'Next year', mPrev: 'Previous month', mNext: 'Next month',
+      hSeq: 'Seq. no. / Section / ID / Topic', hAct: 'Topic / Activity', hEff: 'Estimated effort (h)',
+      hCompl: 'Completion', hSumT: 'Month total', secTitleT: 'Section title',
+      addItemT: 'Add activity below', delItemT: 'Remove activity', delSecT: 'Remove section',
+      total: 'TOTAL SUM', day: 'day', week: 'calendar week', month: 'month', cw: 'CW',
+      empty: (m, y) => `No entries for ${m} ${y} – create a new section via “+ Section”.`,
+      saved: 'Auto-saved',
+      lastItem: 'A section needs at least one activity.\nTo remove the whole section, use the minus in the section row.',
+      delItem: n => `Delete activity “${n}” including all booked hours?`, unnamed: 'unnamed',
+      delSec: 'Delete section including all activities?',
+      invalidFile: 'The file is not a valid Timeline backup.',
+      replace: 'Replace the current data with the content of the file?',
+      legendTitle: 'Completion – colour scale', over: 'over 100 %',
+      resizeT: 'Drag to change the column width (double-click: reset)',
+      fxB: 'Bold', fxI: 'Italic', fxS: 'Strikethrough', fxC: 'Font colour', fxZ: 'Font size (pt)', fxStd: 'Std', fxX: 'Clear formatting',
+      secColT: 'Section colour (right-click: default)', topColT: 'Topic colour (right-click: default)',
+      fsOn: '\u26F6 Fullscreen', fsOff: '\u26F6 Exit fullscreen', fsT: 'Switch fullscreen mode on or off',
+      dragT: 'Drag to change the order within the section'
+    },
+    de: {
+      locale: 'de-DE', title: 'Timeline – Aktivitätenzeitstrahl', annot: 'Annotation',
+      addSec: '+ Abschnitt', today: 'Heute', saveJson: 'Sichern (JSON)', saveJsonT: 'Daten als JSON-Datei herunterladen',
+      loadJson: 'Laden (JSON)', loadJsonT: 'JSON-Datei einlesen', saveHtml: 'Als HTML sichern',
+      saveHtmlT: 'Diese Seite inkl. Daten als eigenständige HTML-Datei speichern', print: 'Drucken / PDF',
+      legend: 'Legende', legendT: 'Farbskala anzeigen', langT: 'Sprache',
+      yPrev: 'Vorjahr', yNext: 'Folgejahr', mPrev: 'Vormonat', mNext: 'Folgemonat',
+      hSeq: 'Lfd. Nr. / Abschnitt / ID / Thema', hAct: 'Thema / Aktivität', hEff: 'Geschätzter Aufwand (h)',
+      hCompl: 'Fertigstellung', hSumT: 'Summe des Monats', secTitleT: 'Abschnittstitel',
+      addItemT: 'Aktivität darunter hinzufügen', delItemT: 'Aktivität entfernen', delSecT: 'Abschnitt entfernen',
+      total: 'GESAMTSUMME', day: 'Tag', week: 'Kalenderwoche', month: 'Monat', cw: 'KW',
+      empty: (m, y) => `Keine Einträge für ${m} ${y} – neuen Abschnitt über „+ Abschnitt“ anlegen.`,
+      saved: 'Automatisch gespeichert',
+      lastItem: 'Ein Abschnitt braucht mindestens eine Aktivität.\nZum Entfernen des ganzen Abschnitts bitte das Minus in der Abschnittszeile verwenden.',
+      delItem: n => `Aktivität „${n}“ inkl. aller gebuchten Stunden löschen?`, unnamed: 'ohne Namen',
+      delSec: 'Abschnitt inkl. aller Aktivitäten löschen?',
+      invalidFile: 'Die Datei ist keine gültige Timeline-Sicherung.',
+      replace: 'Aktuelle Daten durch den Inhalt der Datei ersetzen?',
+      legendTitle: 'Fertigstellung – Farbskala', over: 'über 100 %',
+      resizeT: 'Ziehen, um die Spaltenbreite zu ändern (Doppelklick: zurücksetzen)',
+      fxB: 'Fett', fxI: 'Kursiv', fxS: 'Durchgestrichen', fxC: 'Schriftfarbe', fxZ: 'Schriftgröße (pt)', fxStd: 'Std', fxX: 'Formatierung entfernen',
+      secColT: 'Abschnittsfarbe (Rechtsklick: Standard)', topColT: 'Themenfarbe (Rechtsklick: Standard)',
+      fsOn: '\u26F6 Vollbild', fsOff: '\u26F6 Vollbild aus', fsT: 'Vollbildmodus ein- oder ausschalten',
+      dragT: 'Ziehen, um die Reihenfolge im Abschnitt zu ändern'
+    },
+    bg: {
+      locale: 'bg-BG', title: 'Timeline – времева линия на дейностите', annot: 'Бележка',
+      addSec: '+ Раздел', today: 'Днес', saveJson: 'Запази (JSON)', saveJsonT: 'Изтегли данните като JSON файл',
+      loadJson: 'Зареди (JSON)', loadJsonT: 'Импортирай JSON файл', saveHtml: 'Запази като HTML',
+      saveHtmlT: 'Запази тази страница с данните като самостоятелен HTML файл', print: 'Печат / PDF',
+      legend: 'Легенда', legendT: 'Покажи цветовата скала', langT: 'Език',
+      yPrev: 'Предходна година', yNext: 'Следваща година', mPrev: 'Предходен месец', mNext: 'Следващ месец',
+      hSeq: 'Пор. № / Раздел / ID / Тема', hAct: 'Тема / Дейност', hEff: 'Прогнозни усилия (ч)',
+      hCompl: 'Изпълнение', hSumT: 'Сума за месеца', secTitleT: 'Заглавие на раздела',
+      addItemT: 'Добави дейност отдолу', delItemT: 'Премахни дейността', delSecT: 'Премахни раздела',
+      total: 'ОБЩА СУМА', day: 'ден', week: 'календарна седмица', month: 'месец', cw: 'Седм.',
+      empty: (m, y) => `Няма записи за ${m} ${y} – създайте нов раздел чрез „+ Раздел“.`,
+      saved: 'Автоматично запазено',
+      lastItem: 'Разделът трябва да съдържа поне една дейност.\nЗа да премахнете целия раздел, използвайте минуса в реда на раздела.',
+      delItem: n => `Да се изтрие ли дейността „${n}“ заедно с всички отчетени часове?`, unnamed: 'без име',
+      delSec: 'Да се изтрие ли разделът заедно с всички дейности?',
+      invalidFile: 'Файлът не е валидно резервно копие на Timeline.',
+      replace: 'Да се заменят ли текущите данни със съдържанието на файла?',
+      legendTitle: 'Изпълнение – цветова скала', over: 'над 100 %',
+      resizeT: 'Плъзнете, за да промените ширината на колоната (двоен клик: нулиране)',
+      fxB: 'Удебелен', fxI: 'Курсив', fxS: 'Зачертан', fxC: 'Цвят на шрифта', fxZ: 'Размер на шрифта (pt)', fxStd: 'Станд.', fxX: 'Изчисти форматирането',
+      secColT: 'Цвят на раздела (десен клик: по подразбиране)', topColT: 'Цвят на темата (десен клик: по подразбиране)',
+      fsOn: '\u26F6 Цял екран', fsOff: '\u26F6 Изход от цял екран', fsT: 'Включване или изключване на цял екран',
+      dragT: 'Плъзнете, за да промените реда в раздела'
+    },
+    nl: {
+      locale: 'nl-NL', title: 'Timeline – activiteitentijdlijn', annot: 'Notitie',
+      addSec: '+ Sectie', today: 'Vandaag', saveJson: 'Opslaan (JSON)', saveJsonT: 'Gegevens downloaden als JSON-bestand',
+      loadJson: 'Laden (JSON)', loadJsonT: 'JSON-bestand importeren', saveHtml: 'Opslaan als HTML',
+      saveHtmlT: 'Deze pagina inclusief gegevens opslaan als zelfstandig HTML-bestand', print: 'Afdrukken / PDF',
+      legend: 'Legenda', legendT: 'Kleurenschaal tonen', langT: 'Taal',
+      yPrev: 'Vorig jaar', yNext: 'Volgend jaar', mPrev: 'Vorige maand', mNext: 'Volgende maand',
+      hSeq: 'Volgnr. / Sectie / ID / Onderwerp', hAct: 'Onderwerp / Activiteit', hEff: 'Geschatte inspanning (u)',
+      hCompl: 'Voltooiing', hSumT: 'Maandtotaal', secTitleT: 'Sectietitel',
+      addItemT: 'Activiteit hieronder toevoegen', delItemT: 'Activiteit verwijderen', delSecT: 'Sectie verwijderen',
+      total: 'TOTAAL', day: 'dag', week: 'kalenderweek', month: 'maand', cw: 'Wk',
+      empty: (m, y) => `Geen gegevens voor ${m} ${y} – maak een nieuwe sectie aan via “+ Sectie”.`,
+      saved: 'Automatisch opgeslagen',
+      lastItem: 'Een sectie heeft minstens één activiteit nodig.\nGebruik het minteken in de sectieregel om de hele sectie te verwijderen.',
+      delItem: n => `Activiteit “${n}” inclusief alle geboekte uren verwijderen?`, unnamed: 'zonder naam',
+      delSec: 'Sectie inclusief alle activiteiten verwijderen?',
+      invalidFile: 'Het bestand is geen geldige Timeline-back-up.',
+      replace: 'Huidige gegevens vervangen door de inhoud van het bestand?',
+      legendTitle: 'Voltooiing – kleurenschaal', over: 'meer dan 100 %',
+      resizeT: 'Slepen om de kolombreedte te wijzigen (dubbelklik: herstellen)',
+      fxB: 'Vet', fxI: 'Cursief', fxS: 'Doorgehaald', fxC: 'Tekstkleur', fxZ: 'Tekengrootte (pt)', fxStd: 'Std', fxX: 'Opmaak wissen',
+      secColT: 'Sectiekleur (rechtsklik: standaard)', topColT: 'Onderwerpkleur (rechtsklik: standaard)',
+      fsOn: '\u26F6 Volledig scherm', fsOff: '\u26F6 Volledig scherm uit', fsT: 'Volledig scherm aan- of uitzetten',
+      dragT: 'Slepen om de volgorde binnen de sectie te wijzigen'
+    }
+  };
+  let lang = I18N[localStorage.getItem(LANG_KEY)] ? localStorage.getItem(LANG_KEY) : 'en';
+  const t = (key, ...args) => { const v = I18N[lang][key] ?? I18N.en[key]; return typeof v === 'function' ? v(...args) : v; };
+  const monthName = m => { const s = new Date(2000, m, 1).toLocaleDateString(t('locale'), { month: 'long' }); return s[0].toUpperCase() + s.slice(1); };
+  let nf2, nf0;
+
+  const $ = (tag, props = {}, ...kids) => {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (k === 'class') e.className = v;
+      else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+      else if (k in e) e[k] = v;
+      else e.setAttribute(k, v);
+    }
+    kids.flat(Infinity).forEach(c => c != null && e.append(c));
+    return e;
+  };
+  const uid = () => Math.random().toString(36).slice(2, 10);
+  const pad = n => String(n).padStart(2, '0');
+  const dateKey = (y, m, d) => `${y}-${pad(m + 1)}-${pad(d)}`;
+  const monthKey = () => `${state.year}-${pad(state.month + 1)}`;
+  const daysIn = (y, m) => new Date(y, m + 1, 0).getDate();
+  const isoWeek = dt => {
+    const d = new Date(Date.UTC(dt.getFullYear(), dt.getMonth(), dt.getDate()));
+    const day = d.getUTCDay() || 7;
+    d.setUTCDate(d.getUTCDate() + 4 - day);
+    const y0 = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+    return Math.ceil(((d - y0) / 864e5 + 1) / 7);
+  };
+  const parseNum = s => {
+    // accept both decimal separators (2,5 and 2.5)
+    const v = String(s).trim().replace(/\s/g, '').replace(',', '.');
+    if (v === '') return 0;
+    const n = Number(v);
+    return Number.isFinite(n) && n >= 0 ? n : NaN;
+  };
+  const fmtCell = n => (n ? nf2.format(n) : '');
+  // Neon scale: [from %, to %, colour]; 0 % = no colour, over 100 % = NEON_OVER
+  const NEON = [[1, 10, '#ff2bd6'], [11, 20, '#c63bff'], [21, 30, '#8a4dff'], [31, 40, '#4d6bff'], [41, 50, '#1fa2ff'],
+    [51, 60, '#00e1ff'], [61, 70, '#00ffc8'], [71, 80, '#ffe94d'], [81, 90, '#ff9a1f'], [91, 99, '#9dff57'], [100, 100, '#19e63c']];
+  const NEON_OVER = '#ff2a2a';
+  const neonColor = p => (p <= 0 ? null : p > 100 ? NEON_OVER : NEON.find(([a, b]) => p >= a && p <= b)[2]);
+
+  // ---------- Daten ----------
+  function demo() {
+    const h = (pairs) => Object.fromEntries(pairs.map(([d, v]) => [dateKey(2026, 10, d), v]));
+    return {
+      version: 2, year: 2026, month: 10, savedAt: 0,
+      months: { '2026-11': { annotation: '', sections: [
+        { id: uid(), title: '', items: [
+          { id: uid(), label: 'Purchasing group 1_1', activity: 'Activity #1', estimate: 8,  hours: h([[5, 2], [9, 2]]) },
+          { id: uid(), label: 'Purchasing group 1_2', activity: 'Activity #2', estimate: 8,  hours: h([[7, 4], [11, 1]]) },
+          { id: uid(), label: 'Purchasing group 1_3', activity: 'Activity #3', estimate: 16, hours: h([[5, 6], [7, 4], [9, 3], [12, 3]]) }
+        ]},
+        { id: uid(), title: '', items: [
+          { id: uid(), label: 'Sales organization 2_1', activity: 'Activity #1', estimate: 8, hours: h([[1, 2], [2, 2], [3, 2]]) },
+          { id: uid(), label: 'Sales organization 2_2', activity: 'Activity #2', estimate: 8, hours: h([[1, 3], [2, 3], [3, 4]]) }
+        ]}
+      ]}}
+    };
+  }
+  // v1 kept one global activity list; v2 keeps everything per year/month
+  function migrate(d) {
+    if (d.months && typeof d.months === 'object') return d;
+    const cur = `${d.year}-${pad(d.month + 1)}`;
+    const keys = new Set([cur, ...Object.keys(d.annotations || {})]);
+    d.sections.forEach(s => s.items.forEach(it => Object.keys(it.hours || {}).forEach(k => keys.add(k.slice(0, 7)))));
+    const months = {};
+    for (const mk of keys) {
+      const sections = d.sections.map(s => ({ ...s, items: s.items.map(it => ({ ...it,
+        hours: Object.fromEntries(Object.entries(it.hours || {}).filter(([k]) => k.startsWith(mk + '-'))) })) }));
+      const used = sections.some(s => s.items.some(it => Object.keys(it.hours).length));
+      months[mk] = { annotation: (d.annotations || {})[mk] || '', sections: used || mk === cur ? sections : [] };
+    }
+    return { version: 2, year: d.year, month: d.month, savedAt: d.savedAt || 0, months };
+  }
+  const valid = d => d && Number.isInteger(d.year) && Number.isInteger(d.month) &&
+    (Array.isArray(d.sections) || (d.months && typeof d.months === 'object'));
+  function readJson(text) { try { const d = JSON.parse(text); return valid(d) ? migrate(d) : null; } catch { return null; } }
+
+  let state = (() => {
+    const embedded = readJson(document.getElementById('tl-data').textContent || 'null');
+    const local = readJson(localStorage.getItem(STORE_KEY) || 'null');
+    if (embedded && local) return (embedded.savedAt || 0) > (local.savedAt || 0) ? embedded : local;
+    return embedded || local || demo();
+  })();
+  const cur = () => (state.months[monthKey()] ||= { annotation: '', sections: [] });
+
+  let saveTimer;
+  function save() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      for (const [k, v] of Object.entries(state.months)) if (!v.sections.length && !v.annotation) delete state.months[k];
+      state.savedAt = Date.now();
+      localStorage.setItem(STORE_KEY, JSON.stringify(state));
+      document.getElementById('status').textContent =
+        t('saved') + ' ' + new Date().toLocaleTimeString(t('locale'), { hour: '2-digit', minute: '2-digit' });
+    }, 300);
+  }
+
+  // ---------- Berechnung ----------
+  const booked = it => Object.values(it.hours).reduce((a, b) => a + b, 0);
+  function paintBar(div, ratio) {
+    const p = Math.round(ratio * 100);
+    const c = neonColor(p);
+    div.style.background = c ? `linear-gradient(rgba(255,255,255,.55), rgba(255,255,255,0) 55%), ${c}` : 'transparent';
+    div.style.boxShadow = c ? `0 0 4px ${c}, 0 0 1px ${c}` : 'none';
+    div.title = c ? p + ' %' : '';
+  }
+
+  let refs;
+  function recalc() {
+    const n = daysIn(state.year, state.month);
+    const sections = cur().sections;
+    for (const s of sections) {
+      let est = 0, bk = 0;
+      for (const it of s.items) {
+        const b = booked(it), r = it.estimate ? b / it.estimate : 0;
+        est += it.estimate || 0; bk += b;
+        const ref = refs.items[it.id];
+        ref.pct.textContent = it.estimate ? Math.round(r * 100) + '%' : '';
+        ref.pct.classList.toggle('over', r > 1);
+        paintBar(ref.bar, r);
+        ref.sum.textContent = b ? nf2.format(b) : '';
+      }
+      const sr = refs.sections[s.id];
+      sr.eff.textContent = nf2.format(est);
+      sr.pct.textContent = nf0.format(bk);
+      paintBar(sr.bar, est ? bk / est : 0);
+    }
+    let total = 0;
+    const weeks = {};
+    for (let d = 1; d <= n; d++) {
+      const k = dateKey(state.year, state.month, d);
+      const sum = sections.reduce((a, s) => a + s.items.reduce((b, it) => b + (it.hours[k] || 0), 0), 0);
+      refs.days[d].textContent = nf2.format(sum);
+      total += sum;
+      const w = refs.weekOf[d];
+      weeks[w] = (weeks[w] || 0) + sum;
+    }
+    for (const [w, el] of Object.entries(refs.weeks)) el.lastChild.textContent = nf2.format(weeks[w] || 0);
+    refs.month.textContent = nf2.format(total);
+  }
+
+  // ---------- Darstellung ----------
+  function render() {
+    const { year: y, month: m } = state;
+    const n = daysIn(y, m);
+    const now = new Date();
+    const isToday = d => now.getFullYear() === y && now.getMonth() === m && now.getDate() === d;
+    const dayCls = d => {
+      const wd = new Date(y, m, d).getDay();
+      return ['d', d === 1 ? 'd1' : '', d === n ? 'dl' : '', d % 2 === 0 ? 'alt' : '', wd === 0 || wd === 6 ? 'we' : '', isToday(d) ? 'today' : ''].join(' ');
+    };
+    document.getElementById('year').textContent = y;
+    setRich(document.getElementById('annot'), state.months[monthKey()], 'annotation');
+    applyFx(document.getElementById('annot'), state.months[monthKey()]?.fx?.annotation);
+    refs = { items: {}, sections: {}, days: {}, weeks: {}, weekOf: {} };
+
+    const SP = tag => $(tag, { class: 'sp' });
+    const cg = $('colgroup', {},
+      ['ops', 'seq', 'sp', 'act', 'sp', 'eff', 'pct', 'bar', 'sp'].map(c => (c === 'sp' ? $('col', { class: 'c-sp' }) : refs['col_' + c] = $('col', { class: 'c-' + c }))),
+      Array.from({ length: n }, () => $('col', { class: 'c-day' })),
+      $('col', { class: 'c-sum' }));
+
+    const thead = $('thead', {},
+      $('tr', { class: 'monthrow' },
+        $('th', { class: 'ops' }), $('th'), SP('th'), $('th'), SP('th'), $('th'), $('th'), $('th'), SP('th'),
+        $('th', { class: 'month', colSpan: n },
+          $('button', { class: 'nav', title: t('mPrev'), onclick: () => shift(-1) }, '\u25C0'),
+          ' ' + monthName(m) + ' ',
+          $('button', { class: 'nav', title: t('mNext'), onclick: () => shift(1) }, '\u25B6')),
+        $('th')),
+      $('tr', { class: 'headrow' },
+        $('th', { class: 'ops' }),
+        $('th', { class: 'lbl r resizable' }, t('hSeq'), resizer(n, 'seq')), SP('th'),
+        $('th', { class: 'lbl r resizable' }, t('hAct'), resizer(n, 'act')), SP('th'),
+        $('th', { class: 'lbl center joinR' }, t('hEff')),
+        $('th', { class: 'lbl center joinL', colSpan: 2 }, t('hCompl')), SP('th'),
+        Array.from({ length: n }, (_, i) => $('th', { class: dayCls(i + 1), title: new Date(y, m, i + 1).toLocaleDateString(t('locale'), { weekday: 'long' }) }, pad(i + 1))),
+        $('th', { class: 'center', title: t('hSumT') }, '\u03A3')));
+
+    const tbody = $('tbody');
+    const sections = cur().sections;
+    if (!sections.length) tbody.append($('tr', {}, $('td', { class: 'ops' }),
+      $('td', { class: 'empty', colSpan: 8 + n + 1 }, t('empty', monthName(m), y))));
+    sections.forEach((s, si) => {
+      const sr = { eff: $('td', { class: 'eff' }), pct: $('td', { class: 'pct' }), bar: $('div') };
+      refs.sections[s.id] = sr;
+      tbody.append($('tr', { class: 'sec' },
+        $('td', { class: 'ops' },
+          $('button', { class: 'mini del', title: t('delSecT'), onclick: () => delSection(s) }, '\u2212')),
+        colorSwatch(s, 'seq', $('td', { class: 'seq' }, String(si + 1)), '#8fd67a', t('secColT')), SP('td'),
+        colorSwatch(s, 'act', $('td', { class: 'act' }, textCell(s, 'title', { title: t('secTitleT') })), '#dff2d6', t('topColT')), SP('td'),
+        sr.eff, sr.pct, $('td', { class: 'bar' }, sr.bar), SP('td'),
+        Array.from({ length: n }, (_, i) => $('td', { class: i ? 'd' : 'd d1' })),
+        $('td')));
+
+      s.items.forEach((it, ii) => {
+        const ref = { pct: $('td', { class: 'pct' }), bar: $('div'), sum: $('td', { class: 'sum' }) };
+        refs.items[it.id] = ref;
+        tbody.append(dndRow(s, it, $('tr', { class: 'item' + (ii === s.items.length - 1 ? ' last' : '') +
+            (si === sections.length - 1 && ii === s.items.length - 1 ? ' end' : ''), 'data-id': it.id },
+          $('td', { class: 'ops' },
+            $('span', { class: 'grip', title: t('dragT') }, '\u283F'),
+            $('button', { class: 'mini add', title: t('addItemT'), onclick: () => addItem(s, ii) }, '+'),
+            $('button', { class: 'mini del', title: t('delItemT'), onclick: () => delItem(s, it) }, '\u2212')),
+          $('td', { class: 'seq' }, textCell(it, 'label')), SP('td'),
+          $('td', { class: 'act-i' }, textCell(it, 'activity')), SP('td'),
+          $('td', { class: 'eff' }, numInput(() => it.estimate, v => { it.estimate = v; }, nf2.format, 0, it, 'estimate')),
+          ref.pct, $('td', { class: 'bar' }, ref.bar), SP('td'),
+          Array.from({ length: n }, (_, i) => {
+            const k = dateKey(y, m, i + 1);
+            return $('td', { class: dayCls(i + 1) },
+              numInput(() => it.hours[k] || 0, v => { if (v) it.hours[k] = v; else delete it.hours[k]; }, fmtCell, i + 1, it, k));
+          }),
+          ref.sum)));
+      });
+    });
+
+    // Fußzeilen: Tag, Kalenderwoche, Monat
+    const footLead = word => [$('td'), $('td'), SP('td'), $('td'), SP('td'),
+      $('td', { class: 'ylw', colSpan: 3 }, t('total') + ' ', $('i', {}, t(word))), SP('td')];
+    const trDay = $('tr', {}, footLead('day'));
+    for (let d = 1; d <= n; d++) trDay.append(refs.days[d] = $('td', { class: 'ds' }));
+    trDay.append($('td'));
+
+    const trWeek = $('tr', {}, footLead('week'));
+    for (let d = 1; d <= n;) {
+      const w = isoWeek(new Date(y, m, d));
+      let span = 0;
+      while (d + span <= n && isoWeek(new Date(y, m, d + span)) === w) refs.weekOf[d + span++] = w;
+      const cell = $('td', { class: 'ws', colSpan: span, title: t('cw') + ' ' + w }, $('small', {}, span > 1 ? t('cw') + ' ' + w + ': ' : ''), $('span'));
+      refs.weeks[w] = cell;
+      trWeek.append(cell);
+      d += span;
+    }
+    trWeek.append($('td'));
+
+    refs.month = $('span');
+    const trMonth = $('tr', {}, footLead('month'),
+      $('td', { class: 'ms', colSpan: n }, refs.month), $('td'));
+
+    const wrap = document.getElementById('wrap');
+    const table = $('table', {}, cg, thead, tbody, $('tfoot', {}, trDay, trWeek, trMonth));
+    refs.table = table;
+    applyColW(n);
+    wrap.replaceChildren(table);
+    updateHScroll();
+    if (active && !active.el.isConnected) { active = null; syncFxBar(); }
+    recalc();
+  }
+
+  // fixed table layout needs an explicit total width, otherwise the last day column absorbs the rest
+  function applyColW(n) {
+    refs.col_seq.style.width = colW.seq + 'px';
+    refs.col_act.style.width = colW.act + 'px';
+    refs.table.style.width = (66 + colW.seq + colW.act + 120 + 60 + 80 + 3 * 8 + 44 * n + 60) + 'px';
+    updateHScroll();
+  }
+  function resizer(n, key) {
+    const h = $('div', { class: 'resizer', title: t('resizeT') });
+    const store = () => localStorage.setItem(COLW_KEY, JSON.stringify(colW));
+    h.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      h.setPointerCapture(e.pointerId);
+      h.classList.add('active');
+      const x0 = e.clientX, w0 = colW[key];
+      const move = ev => { colW[key] = Math.round(Math.min(1500, Math.max(COLW_MIN[key], w0 + ev.clientX - x0))); applyColW(n); };
+      const up = () => {
+        h.classList.remove('active');
+        h.removeEventListener('pointermove', move);
+        h.removeEventListener('pointerup', up);
+        store();
+      };
+      h.addEventListener('pointermove', move);
+      h.addEventListener('pointerup', up);
+    });
+    h.addEventListener('dblclick', () => { colW[key] = COLW_DEFAULT[key]; applyColW(n); store(); });
+    return h;
+  }
+
+  // ---------- section colours (s.bg = { seq, act }, only #rrggbb accepted) ----------
+  const HEX6 = /^#[0-9a-f]{6}$/i;
+  const isDark = hex => { const n = parseInt(hex.slice(1), 16); return 0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255) < 140; };
+  function colorSwatch(s, part, td, def, title) {
+    const paint = () => {
+      const c = HEX6.test(s.bg?.[part] || '') ? s.bg[part] : '';
+      td.style.background = c;
+      td.style.color = c && isDark(c) ? '#fff' : '';
+    };
+    const sw = $('input', { type: 'color', class: 'swatch', title,
+      value: HEX6.test(s.bg?.[part] || '') ? s.bg[part] : def,
+      oninput: e => { s.bg ||= {}; s.bg[part] = e.target.value; paint(); save(); },
+      oncontextmenu: e => {
+        e.preventDefault();
+        if (s.bg) { delete s.bg[part]; if (!Object.keys(s.bg).length) delete s.bg; }
+        e.target.value = def; paint(); save();
+      } });
+    paint();
+    td.append(sw);
+    return td;
+  }
+
+  // ---------- Schriftformat je Eingabefeld (owner.fx[key] = { b, i, s, c, z }) ----------
+  let active = null;
+  function applyFx(el, f) {
+    el.style.fontWeight = f?.b ? 'bold' : '';
+    el.style.fontStyle = f?.i ? 'italic' : '';
+    el.style.textDecoration = f?.s ? 'line-through' : '';
+    el.style.color = f?.c || '';
+    el.style.fontSize = f?.z ? f.z + 'pt' : '';
+  }
+  function bindFx(el, owner, key, rich = false) {
+    const getOwner = typeof owner === 'function' ? owner : () => owner;
+    if (typeof owner !== 'function') applyFx(el, owner.fx?.[key]);
+    el.addEventListener('focus', () => {
+      if (active?.el !== el) savedRange = null;
+      active = { el, getOwner, key, rich };
+      syncFxBar();
+    });
+    return el;
+  }
+  function changeFx(mutate) {
+    if (!active) return;
+    const o = active.getOwner();
+    const f = { ...(o.fx?.[active.key] || {}) };
+    mutate(f);
+    for (const k of Object.keys(f)) if (!f[k]) delete f[k];
+    o.fx ||= {};
+    if (Object.keys(f).length) o.fx[active.key] = f; else delete o.fx[active.key];
+    if (!Object.keys(o.fx).length) delete o.fx;
+    applyFx(active.el, f);
+    syncFxBar(); save();
+  }
+  function syncFxBar() {
+    const f = (active && active.getOwner().fx?.[active.key]) || {};
+    const sel = selMode() && document.activeElement === active.el;
+    const qs = cmd => (sel ? document.queryCommandState(cmd) : false);
+    document.getElementById('fxbar').classList.toggle('off', !active);
+    document.getElementById('fxB').classList.toggle('on', sel ? qs('bold') : !!f.b);
+    document.getElementById('fxI').classList.toggle('on', sel ? qs('italic') : !!f.i);
+    document.getElementById('fxS').classList.toggle('on', sel ? qs('strikeThrough') : !!f.s);
+    document.getElementById('fxC').value = f.c || '#1d2733';
+    document.getElementById('fxZ').value = !sel && f.z ? String(f.z) : '';
+  }
+
+  // ---------- Rich text: formatting of selected text parts ----------
+  let savedRange = null;
+  const selMode = () => !!(active?.rich && savedRange && !savedRange.collapsed &&
+    active.el.contains(savedRange.commonAncestorContainer));
+  document.addEventListener('selectionchange', () => {
+    const sel = getSelection();
+    if (!active?.rich || !sel.rangeCount) return;
+    const r = sel.getRangeAt(0);
+    if (active.el.contains(r.commonAncestorContainer)) { savedRange = r.cloneRange(); syncFxBar(); }
+  });
+  function execRich(fn) {
+    const el = active.el;
+    el.focus({ preventScroll: true });
+    const sel = getSelection();
+    sel.removeAllRanges(); sel.addRange(savedRange);
+    fn(el);
+    if (sel.rangeCount && el.contains(sel.getRangeAt(0).commonAncestorContainer)) savedRange = sel.getRangeAt(0).cloneRange();
+    el.dispatchEvent(new Event('input'));
+    syncFxBar();
+  }
+  function execSize(el, z) {
+    document.execCommand('styleWithCSS', false, false);
+    document.execCommand('fontSize', false, '7');
+    const spans = [];
+    el.querySelectorAll('font[size="7"]').forEach(f => {
+      f.querySelectorAll('[style]').forEach(x => { x.style.fontSize = ''; });
+      const sp = document.createElement('span');
+      if (z) sp.style.fontSize = z + 'pt';
+      sp.append(...f.childNodes);
+      f.replaceWith(sp);
+      spans.push(sp);
+    });
+    // replacing the <font> nodes drops the selection, so select the new spans again
+    if (spans.length) {
+      const r = document.createRange();
+      r.setStartBefore(spans[0]); r.setEndAfter(spans[spans.length - 1]);
+      const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    }
+  }
+
+  // allow-list sanitizer: rebuilds the markup from scratch, only b/i/s/span/div/br and a few styles survive
+  const RT_TAGS = { B: 'b', STRONG: 'b', I: 'i', EM: 'i', S: 's', STRIKE: 's', DEL: 's', SPAN: 'span', FONT: 'span', DIV: 'div', P: 'div', BR: 'br' };
+  const RT_DROP = /^(SCRIPT|STYLE|TEMPLATE|NOSCRIPT|IFRAME|OBJECT|EMBED|SVG|MATH|HEAD|TITLE|TEXTAREA|SELECT)$/;
+  function cleanStyle(src, dst) {
+    const s = src.style;
+    if (!s) return;
+    if (/^(bold|[6-9]00)$/.test(s.fontWeight)) dst.style.fontWeight = 'bold';
+    else if (/^(normal|400)$/.test(s.fontWeight)) dst.style.fontWeight = 'normal';
+    if (/^(italic|normal)$/.test(s.fontStyle)) dst.style.fontStyle = s.fontStyle;
+    if (/line-through/.test(s.textDecorationLine || s.textDecoration)) dst.style.textDecoration = 'line-through';
+    if (/^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\))$/i.test(s.color)) dst.style.color = s.color;
+    const pt = /^(\d+(?:\.\d+)?)pt$/.exec(s.fontSize);
+    if (pt && +pt[1] >= 8 && +pt[1] <= 16) dst.style.fontSize = pt[1] + 'pt';
+  }
+  function cleanNodes(src, dst) {
+    for (const n of src.childNodes) {
+      if (n.nodeType === Node.TEXT_NODE) { dst.append(n.data); continue; }
+      if (n.nodeType !== Node.ELEMENT_NODE || RT_DROP.test(n.tagName)) continue;
+      const tag = RT_TAGS[n.tagName];
+      if (!tag) { cleanNodes(n, dst); continue; }
+      const e = document.createElement(tag);
+      cleanStyle(n, e);
+      cleanNodes(n, e);
+      dst.append(e);
+    }
+  }
+  function sanitizeRich(html) {
+    const doc = new DOMParser().parseFromString('<body>' + html + '</body>', 'text/html');
+    const box = document.createElement('div');
+    cleanNodes(doc.body, box);
+    return box;
+  }
+  function setRich(el, owner, key) {
+    const html = owner?.rt?.[key];
+    if (html) el.replaceChildren(...sanitizeRich(html).childNodes);
+    else el.textContent = owner?.[key] || '';
+    applyFx(el, owner?.fx?.[key]);
+  }
+  // owner[key] keeps the plain text, owner.rt[key] the sanitized markup (only if formatted parts exist)
+  function makeRich(el, getOwner, key) {
+    el.addEventListener('input', () => {
+      const o = getOwner();
+      if (!el.textContent && el.childNodes.length) el.replaceChildren();
+      o[key] = el.innerText.replace(/\n+$/, '');
+      const box = sanitizeRich(el.innerHTML);
+      o.rt ||= {};
+      if (box.querySelector('*')) o.rt[key] = box.innerHTML; else delete o.rt[key];
+      if (!Object.keys(o.rt).length) delete o.rt;
+      save();
+    });
+    el.addEventListener('paste', e => {
+      e.preventDefault();
+      document.execCommand('insertText', false, e.clipboardData.getData('text/plain'));
+    });
+    el.addEventListener('drop', e => e.preventDefault());
+    return bindFx(el, getOwner, key, true);
+  }
+  // multi-line text field; a height dragged by the user is kept in owner.hx[key]
+  function textCell(owner, key, extra = {}) {
+    const el = $('div', { class: 'cell rich', contentEditable: 'true', ...extra });
+    setRich(el, owner, key);
+    if (owner.hx?.[key]) el.style.height = owner.hx[key] + 'px';
+    el.addEventListener('mousedown', () => {
+      const h0 = el.offsetHeight;
+      document.addEventListener('mouseup', () => {
+        if (el.offsetHeight === h0) return;
+        owner.hx ||= {}; owner.hx[key] = el.offsetHeight; save();
+      }, { once: true });
+    });
+    return makeRich(el, () => owner, key);
+  }
+
+  function numInput(get, set, fmt, col, owner, key) {
+    const inp = $('input', { class: 'num', value: fmt(get()) });
+    const baseColor = () => owner.fx?.[key]?.c || '';
+    if (col) inp.dataset.col = col;
+    inp.addEventListener('input', () => {
+      const v = parseNum(inp.value);
+      inp.style.color = Number.isNaN(v) ? '#d01010' : baseColor();
+      if (Number.isNaN(v)) return;
+      set(v); recalc(); save();
+    });
+    inp.addEventListener('blur', () => { inp.value = fmt(get()); inp.style.color = baseColor(); });
+    inp.addEventListener('focus', () => inp.select());
+    inp.addEventListener('keydown', e => {
+      if (!col || !['ArrowUp', 'ArrowDown', 'Enter'].includes(e.key)) return;
+      const list = [...document.querySelectorAll(`input[data-col="${col}"]`)];
+      const next = list[list.indexOf(inp) + (e.key === 'ArrowUp' ? -1 : 1)];
+      if (next) { e.preventDefault(); next.focus(); }
+    });
+    return bindFx(inp, owner, key);
+  }
+
+  // ---------- drag & drop of activity rows, only within their own section ----------
+  let drag = null;
+  function dndRow(s, it, tr) {
+    const grip = tr.querySelector('.grip');
+    const clear = () => tr.classList.remove('drop-before', 'drop-after');
+    // the row is draggable only while the grip is held, so text selection in the cells keeps working
+    grip.addEventListener('mousedown', () => { tr.draggable = true; });
+    grip.addEventListener('mouseup', () => { tr.draggable = false; });
+    tr.addEventListener('dragstart', e => {
+      if (!tr.draggable) return;
+      drag = { s, it };
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', it.id);
+      tr.classList.add('dragging');
+    });
+    tr.addEventListener('dragover', e => {
+      if (!drag || drag.s !== s || drag.it === it) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      const r = tr.getBoundingClientRect();
+      const after = e.clientY > r.top + r.height / 2;
+      tr.classList.toggle('drop-after', after);
+      tr.classList.toggle('drop-before', !after);
+    });
+    tr.addEventListener('dragleave', clear);
+    tr.addEventListener('drop', e => {
+      if (!drag || drag.s !== s || drag.it === it) return;
+      e.preventDefault();
+      const after = tr.classList.contains('drop-after');
+      clear();
+      s.items = s.items.filter(x => x !== drag.it);
+      s.items.splice(s.items.indexOf(it) + (after ? 1 : 0), 0, drag.it);
+      drag = null;
+      save(); render();
+    });
+    tr.addEventListener('dragend', () => { tr.draggable = false; tr.classList.remove('dragging'); clear(); drag = null; });
+    return tr;
+  }
+
+  // ---------- Aktionen ----------
+  function shift(dm) {
+    const d = new Date(state.year, state.month + dm, 1);
+    state.year = d.getFullYear(); state.month = d.getMonth();
+    save(); render();
+  }
+  function addItem(s, afterIndex) {
+    const it = { id: uid(), label: '', activity: '', estimate: 0, hours: {} };
+    s.items.splice(afterIndex + 1, 0, it);
+    save(); render();
+    document.querySelector(`tr[data-id="${it.id}"] td.seq .cell`)?.focus();
+  }
+  function delItem(s, it) {
+    // without a "+" in the section row an empty section could not get new activities
+    if (s.items.length === 1) {
+      alert(t('lastItem'));
+      return;
+    }
+    if (!confirm(t('delItem', it.label || it.activity || t('unnamed')))) return;
+    s.items = s.items.filter(x => x !== it); save(); render();
+  }
+  function delSection(s) {
+    if (!confirm(t('delSec'))) return;
+    cur().sections = cur().sections.filter(x => x !== s); save(); render();
+  }
+  function download(name, content, type) {
+    const a = $('a', { href: URL.createObjectURL(new Blob([content], { type })), download: name });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  const stamp = () => { const d = new Date(); return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}`; };
+
+  // ---------- horizontal scrollbar (custom, shorter than the native one) ----------
+  const wrapEl = document.getElementById('wrap');
+  const hTrack = document.getElementById('hscroll');
+  const hThumb = document.getElementById('hthumb');
+  function updateHScroll() {
+    const max = wrapEl.scrollWidth - wrapEl.clientWidth;
+    hTrack.hidden = max <= 1;
+    if (hTrack.hidden) return;
+    const tw = hTrack.clientWidth;
+    const w = Math.max(24, tw * wrapEl.clientWidth / wrapEl.scrollWidth);
+    hThumb.style.width = w + 'px';
+    hThumb.style.left = ((tw - w) * wrapEl.scrollLeft / max) + 'px';
+  }
+  wrapEl.addEventListener('scroll', updateHScroll);
+  window.addEventListener('resize', updateHScroll);
+  hThumb.addEventListener('pointerdown', e => {
+    e.preventDefault(); e.stopPropagation();
+    hThumb.setPointerCapture(e.pointerId);
+    hThumb.classList.add('drag');
+    const x0 = e.clientX, s0 = wrapEl.scrollLeft;
+    const ratio = (wrapEl.scrollWidth - wrapEl.clientWidth) / Math.max(1, hTrack.clientWidth - hThumb.offsetWidth);
+    const move = ev => { wrapEl.scrollLeft = s0 + (ev.clientX - x0) * ratio; };
+    const up = () => {
+      hThumb.classList.remove('drag');
+      hThumb.removeEventListener('pointermove', move);
+      hThumb.removeEventListener('pointerup', up);
+    };
+    hThumb.addEventListener('pointermove', move);
+    hThumb.addEventListener('pointerup', up);
+  });
+  hTrack.addEventListener('pointerdown', e => {
+    if (e.target !== hTrack) return;
+    const dir = e.clientX < hThumb.getBoundingClientRect().left ? -1 : 1;
+    wrapEl.scrollBy({ left: dir * wrapEl.clientWidth * 0.9, behavior: 'smooth' });
+  });
+
+  // ---------- vertical page scrollbar (custom, shorter than the native one) ----------
+  const vTrack = document.getElementById('vscroll');
+  const vThumb = document.getElementById('vthumb');
+  const docEl = document.documentElement;
+  function updateVScroll() {
+    const max = docEl.scrollHeight - window.innerHeight;
+    vTrack.hidden = max <= 1;
+    if (vTrack.hidden) return;
+    const th = vTrack.clientHeight;
+    const h = Math.max(24, th * window.innerHeight / docEl.scrollHeight);
+    vThumb.style.height = h + 'px';
+    vThumb.style.top = ((th - h) * window.scrollY / max) + 'px';
+  }
+  window.addEventListener('scroll', updateVScroll);
+  window.addEventListener('resize', updateVScroll);
+  new ResizeObserver(updateVScroll).observe(document.body);
+  vThumb.addEventListener('pointerdown', e => {
+    e.preventDefault(); e.stopPropagation();
+    vThumb.setPointerCapture(e.pointerId);
+    vThumb.classList.add('drag');
+    const y0 = e.clientY, s0 = window.scrollY;
+    const ratio = (docEl.scrollHeight - window.innerHeight) / Math.max(1, vTrack.clientHeight - vThumb.offsetHeight);
+    const move = ev => window.scrollTo(window.scrollX, s0 + (ev.clientY - y0) * ratio);
+    const up = () => {
+      vThumb.classList.remove('drag');
+      vThumb.removeEventListener('pointermove', move);
+      vThumb.removeEventListener('pointerup', up);
+    };
+    vThumb.addEventListener('pointermove', move);
+    vThumb.addEventListener('pointerup', up);
+  });
+  vTrack.addEventListener('pointerdown', e => {
+    if (e.target !== vTrack) return;
+    const dir = e.clientY < vThumb.getBoundingClientRect().top ? -1 : 1;
+    window.scrollBy({ top: dir * window.innerHeight * 0.9, behavior: 'smooth' });
+  });
+
+  const annotEl = document.getElementById('annot');
+  makeRich(annotEl, cur, 'annotation');
+  document.querySelectorAll('#fxbar button').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
+  const rich = cmd => () => { document.execCommand('styleWithCSS', false, false); document.execCommand(cmd); };
+  document.getElementById('fxB').onclick = () => selMode() ? execRich(rich('bold')) : changeFx(f => { f.b = !f.b; });
+  document.getElementById('fxI').onclick = () => selMode() ? execRich(rich('italic')) : changeFx(f => { f.i = !f.i; });
+  document.getElementById('fxS').onclick = () => selMode() ? execRich(rich('strikeThrough')) : changeFx(f => { f.s = !f.s; });
+  document.getElementById('fxC').addEventListener('input', e => selMode()
+    ? execRich(() => { document.execCommand('styleWithCSS', false, true); document.execCommand('foreColor', false, e.target.value); })
+    : changeFx(f => { f.c = e.target.value; }));
+  document.getElementById('fxZ').onchange = e => {
+    const z = Number(e.target.value) || 0;
+    if (selMode()) execRich(el => execSize(el, z)); else changeFx(f => { f.z = z; });
+  };
+  document.getElementById('fxX').onclick = () => selMode()
+    ? execRich(rich('removeFormat'))
+    : changeFx(f => { for (const k of Object.keys(f)) delete f[k]; });
+  const ANNOT_SIZE_KEY = 'timeline-annot-size';
+  try {
+    const sz = JSON.parse(localStorage.getItem(ANNOT_SIZE_KEY) || 'null');
+    if (sz) { annotEl.style.width = sz.w + 'px'; annotEl.style.height = sz.h + 'px'; }
+  } catch { /* ignore broken value */ }
+  new ResizeObserver(() => {
+    const box = annotEl.parentElement;
+    if (!annotEl.offsetWidth) return;
+    annotEl.classList.toggle('big', annotEl.offsetWidth > box.clientWidth + 1 || annotEl.offsetHeight > box.clientHeight + 1);
+    localStorage.setItem(ANNOT_SIZE_KEY, JSON.stringify({ w: annotEl.offsetWidth, h: annotEl.offsetHeight }));
+  }).observe(annotEl);
+  document.getElementById('yPrev').onclick = () => shift(-12);
+  document.getElementById('yNext').onclick = () => shift(12);
+  document.getElementById('addSec').onclick = () => {
+    cur().sections.push({ id: uid(), title: '', items: [{ id: uid(), label: '', activity: '', estimate: 0, hours: {} }] });
+    save(); render();
+  };
+  document.getElementById('today').onclick = () => { const d = new Date(); state.year = d.getFullYear(); state.month = d.getMonth(); save(); render(); };
+  document.getElementById('print').onclick = () => window.print();
+  document.getElementById('saveJson').onclick = () => {
+    state.savedAt = Date.now();
+    download(`Timeline_${stamp()}.json`, JSON.stringify(state, null, 2), 'application/json');
+  };
+  document.getElementById('loadJson').onclick = () => document.getElementById('file').click();
+  document.getElementById('file').onchange = async e => {
+    const f = e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    const d = readJson(await f.text());
+    if (!d) { alert(t('invalidFile')); return; }
+    if (!confirm(t('replace'))) return;
+    state = d; save(); render();
+  };
+  document.getElementById('saveHtml').onclick = () => {
+    state.savedAt = Date.now();
+    const json = JSON.stringify(state).replace(/</g, '\\u003c');
+    const html = TEMPLATE.replace(/(<script id="tl-data" type="application\/json">)[\s\S]*?(<\/script>)/, (_, a, b) => a + json + b);
+    download(`Timeline_${stamp()}.html`, html, 'text/html');
+  };
+
+  // legend panel
+  const legend = document.getElementById('legend');
+  function buildLegend() {
+    const bands = [['0 %', null], ...NEON.map(([a, b, c]) => [a === b ? `${a} %` : `${a}–${b} %`, c]), [t('over'), NEON_OVER]];
+    legend.replaceChildren($('h3', {}, t('legendTitle')),
+      $('div', { class: 'legend-grid' }, bands.map(([label, c]) => {
+        const sw = $('div', { class: 'sw' });
+        if (c) { sw.style.background = `linear-gradient(rgba(255,255,255,.55), rgba(255,255,255,0) 55%), ${c}`; sw.style.boxShadow = `0 0 6px ${c}`; }
+        return [sw, $('span', {}, label)];
+      })));
+  }
+  const legendBtn = document.getElementById('legendBtn');
+  legendBtn.onclick = e => { e.stopPropagation(); legend.hidden = !legend.hidden; };
+  document.addEventListener('click', e => { if (!legend.hidden && !legend.contains(e.target)) legend.hidden = true; });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') legend.hidden = true; });
+
+  function applyLang() {
+    document.documentElement.lang = lang;
+    document.title = t('title');
+    document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
+    document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = el.dataset.placeholder = t(el.dataset.i18nPh); });
+    nf2 = new Intl.NumberFormat(t('locale'), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    nf0 = new Intl.NumberFormat(t('locale'), { maximumFractionDigits: 2 });
+    document.getElementById('status').textContent = '';
+    document.getElementById('fxZ').replaceChildren($('option', { value: '' }, t('fxStd')),
+      ...Array.from({ length: 9 }, (_, i) => $('option', { value: String(i + 8) }, String(i + 8))));
+    syncFxBar();
+    buildLegend();
+    render();
+  }
+  const langSel = document.getElementById('lang');
+  langSel.value = lang;
+  langSel.onchange = () => { lang = langSel.value; localStorage.setItem(LANG_KEY, lang); applyLang(); };
+
+  const fsBtn = document.getElementById('fsBtn');
+  const syncFs = () => { fsBtn.dataset.i18n = document.fullscreenElement ? 'fsOff' : 'fsOn'; fsBtn.textContent = t(fsBtn.dataset.i18n); };
+  fsBtn.onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())
+    .catch(() => { /* browser refused (e.g. no user gesture) */ });
+  document.addEventListener('fullscreenchange', () => { syncFs(); updateHScroll(); updateVScroll(); });
+
+  applyLang();
+
+  // random subtle shimmer across the title: band top/middle/bottom, direction left/right
+  const shine = document.getElementById('shine');
+  const BANDS = [['0%', '8%', '30%', '45%'], ['28%', '42%', '58%', '72%'], ['55%', '70%', '92%', '100%']];
+  function shimmer() {
+    const [a, b, c, d] = BANDS[Math.floor(Math.random() * BANDS.length)];
+    const ltr = Math.random() < 0.5;
+    Object.entries({ '--a': a, '--b': b, '--c': c, '--d': d, '--from': ltr ? '100%' : '0%', '--to': ltr ? '0%' : '100%' })
+      .forEach(([k, v]) => shine.style.setProperty(k, v));
+    shine.classList.remove('run'); void shine.offsetWidth; shine.classList.add('run');
+    setTimeout(shimmer, 4000 + Math.random() * 9000);
+  }
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setTimeout(shimmer, 1500);
+})();
+</script>
+</body>
+</html>
