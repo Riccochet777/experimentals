@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mesh-Netz 3D</title>
+<style>
+:root{--bg:#04060f;--pn:rgba(10,14,30,.82);--ln:rgba(140,170,255,.22);--tx:#e6ecff;--mu:#94a0c8;--ac:#7ee0ff;--ok:#9bffb0;--warn:#ffd479}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--tx);font:15px/1.45 "Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overscroll-behavior:none}
+body{background:radial-gradient(ellipse at 20% 30%,#10163a 0,transparent 55%),radial-gradient(ellipse at 80% 70%,#1b0f33 0,transparent 50%),var(--bg)}
+#bgimg{position:fixed;inset:0;display:none;background-size:cover;background-position:center;background-repeat:no-repeat;pointer-events:none;z-index:0}
+canvas{position:fixed;inset:0;display:block;cursor:crosshair;touch-action:none;z-index:1}
+#panel{position:fixed;top:0;left:0;bottom:0;width:340px;max-width:92vw;background:var(--pn);backdrop-filter:blur(10px);border-right:1px solid var(--ln);overflow:auto;padding:16px;transition:transform .25s;z-index:10}
+#panel.hide{transform:translateX(-100%);visibility:hidden;transition:transform .25s,visibility 0s .25s}
+#tog{position:fixed;top:12px;left:12px;z-index:15;width:40px;height:40px;border-radius:50%;border:1px solid var(--ln);background:var(--pn);color:var(--ac);font-size:20px;cursor:pointer;display:none}
+h1{font-size:20px;margin:0 0 2px;font-weight:600;letter-spacing:.2px}
+h2{font-size:14px;margin:18px 0 8px;color:var(--mu);font-weight:600}
+p.s{margin:0 0 6px;color:var(--mu);font-size:13px}
+button,.fl{font:inherit;color:var(--tx);background:rgba(255,255,255,.01);backdrop-filter:blur(8px) saturate(1.5);-webkit-backdrop-filter:blur(8px) saturate(1.5);border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -1px 0 rgba(255,255,255,.05),0 4px 16px rgba(0,0,0,.18);text-shadow:0 1px 3px rgba(0,0,0,.6);border-radius:10px;padding:8px 11px;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+button:hover,.fl:hover{background:rgba(255,255,255,.04);border-color:var(--ac);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 0 14px rgba(126,224,255,.25)}
+button:disabled{opacity:.45;cursor:not-allowed}
+#tog,#bar button{background:rgba(255,255,255,.01);backdrop-filter:blur(8px) saturate(1.5);-webkit-backdrop-filter:blur(8px) saturate(1.5);border:1px solid rgba(255,255,255,.2);color:var(--tx)}
+#bar{position:fixed;top:12px;right:12px;z-index:12;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 70px)}
+#bar button.on{border-color:var(--ac);color:var(--ac)}
+#bar button{transition:border-color .15s,box-shadow .15s,transform .32s cubic-bezier(.2,.7,.2,1),opacity .32s ease}
+#bar button.bo{opacity:0;transform:translateX(190px);pointer-events:none}
+#bar button.bi{opacity:0;transform:translateX(-190px);pointer-events:none}
+html[dir=rtl] #bar button.bo{transform:translateX(-190px)}
+html[dir=rtl] #bar button.bi{transform:translateX(190px)}
+#bBarAnim{padding:6px 9px;min-width:34px;font-size:15px;line-height:1}
+#vw{position:fixed;inset:0;z-index:30;display:none;background:rgba(2,4,12,.82);backdrop-filter:blur(6px);padding:4vh 4vw}
+#vw.on{display:block}#vb{width:100%;height:100%;display:flex}
+#vb iframe{width:100%;height:100%;border:0;background:#fff;border-radius:10px}
+#vb img{max-width:100%;max-height:100%;margin:auto;display:block;border-radius:10px}
+#vx{position:absolute;top:12px;right:16px;z-index:2}
+.hf{width:100%;height:160px;border:0;background:#fff;border-radius:6px;margin-top:4px}
+.vc{display:flex;gap:4px;margin-top:4px}.vc button{flex:1;padding:4px 2px;font-size:12px}
+.it b span{display:flex;gap:4px;align-items:center}
+select{font:inherit;color:var(--tx);width:100%;background:rgba(255,255,255,.01);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.2);border-radius:10px;padding:8px;margin-top:6px}
+select.on{border-color:var(--ac);color:var(--ac)}
+option{background:#0a0e1e;color:#e6ecff}
+input[type=range]{width:100%;accent-color:var(--ac)}
+input[type=color]{width:34px;height:26px;border:0;padding:0;background:none;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:6px}.g .w{grid-column:1/3}
+input[type=text],input[type=number],textarea{width:100%;font:inherit;color:var(--tx);background:rgba(0,0,0,.35);border:1px solid var(--ln);border-radius:8px;padding:8px}
+input[type=number]:disabled{opacity:.45;cursor:not-allowed}
+textarea{min-height:90px;resize:vertical}
+input[type=file]{display:none}
+.fl{display:inline-block;margin:4px 4px 0 0;font-size:13px}
+.it{border:1px solid var(--ln);border-radius:8px;padding:6px;margin-top:8px;font-size:13px;background:rgba(0,0,0,.25)}
+.it img,.it video{max-width:100%;border-radius:6px;display:block;margin-top:4px}
+.it pre{white-space:pre-wrap;max-height:120px;overflow:auto;margin:4px 0 0;color:var(--mu)}
+.it b{display:flex;justify-content:space-between;gap:6px;font-weight:500}
+.it button{padding:1px 8px}
+.pj{display:flex;justify-content:space-between;width:100%;margin-bottom:4px;text-align:left}
+.pj i{font-style:normal;color:var(--ac)}
+label.sw{display:flex;gap:8px;align-items:center;margin-top:8px;cursor:pointer}
+#msg{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--pn);border:1px solid var(--ac);border-radius:10px;padding:8px 16px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:60;max-width:90vw;text-align:center}
+#ask{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;background:rgba(2,4,12,.64);backdrop-filter:blur(5px);padding:20px}
+#ask.on{display:flex}
+#askBox{width:min(440px,94vw);background:rgba(10,14,30,.96);border:1px solid var(--ac);border-radius:14px;padding:18px;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+#askQ{margin:0 0 14px;font-size:15px;line-height:1.45}
+#askBox .row{justify-content:flex-end;gap:8px;margin:0}
+#askBox button{min-width:90px}
+#hint{position:fixed;right:14px;bottom:12px;color:var(--mu);font-size:12px;text-align:right;pointer-events:none;text-shadow:0 0 6px #000;max-width:60vw;line-height:1.3}
+.row{display:flex;gap:6px;align-items:center;margin-top:6px}
+.mini{padding:4px 9px;font-size:12px;border-radius:8px}
+.md{background:rgba(0,0,0,.28);border:1px solid var(--ln);border-radius:8px;padding:8px 10px;margin-top:6px;font-size:13px;max-height:250px;overflow:auto;line-height:1.4}
+.md h3,.md h4,.md h5{margin:8px 0 4px;font-size:14px}
+.md p{margin:4px 0}
+.md ul,.md ol{margin:4px 0;padding-left:20px}
+.md ul.todo{list-style:none;padding-left:2px}
+.md li{margin:2px 0}
+.md input[type=checkbox]{accent-color:var(--ac);margin-right:6px}
+.md code{background:rgba(255,255,255,.1);border-radius:4px;padding:0 4px}
+.md pre.code{background:rgba(0,0,0,.4);padding:6px;border-radius:6px;overflow:auto}
+.md blockquote{border-left:2px solid var(--ac);margin:4px 0;padding-left:8px;color:var(--mu)}
+.md hr{border:0;border-top:1px solid var(--ln);margin:6px 0}
+.md a{color:var(--ac)}
+.md .done{opacity:.55;text-decoration:line-through}
+.md .sp{height:3px}
+#pres{position:fixed;inset:0;z-index:45;display:none;pointer-events:none}
+#pres.on{display:block}
+#pc{position:absolute;left:22px;bottom:22px;width:min(460px,calc(100vw - 44px));background:rgba(8,12,26,.9);backdrop-filter:blur(14px);border:1px solid var(--ln);border-radius:16px;padding:14px 16px;pointer-events:auto;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+#pc h3{margin:4px 0 6px;font-size:19px}
+#pc .md{max-height:34vh;background:rgba(255,255,255,.03)}
+#pc .pn{display:flex;gap:8px;margin-top:10px}
+#pc .pn button{flex:1}
+#pc img{max-width:100%;max-height:17vh;border-radius:8px;margin-top:6px}
+.badge{font-size:11px;border:1px solid var(--ln);border-radius:99px;padding:1px 8px;color:var(--mu);white-space:nowrap}
+body.pres #panel,body.pres #bar,body.pres #hint,body.pres #tog{display:none!important}
+@media (max-width:820px),(hover:none){
+#bar{top:10px;right:10px;left:58px;max-width:none;justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;gap:6px;padding-bottom:2px;scrollbar-width:none}
+#bar::-webkit-scrollbar{display:none}
+#bar button{padding:6px 9px;font-size:13px;white-space:nowrap;flex:0 0 auto}
+#bBarAnim{display:none}
+#panel{top:auto;left:0;right:0;bottom:0;width:auto;max-width:none;max-height:86vh;border-right:0;border-top:1px solid var(--ln);border-radius:16px 16px 0 0;transform:translateY(0);visibility:visible}
+#panel.hide{transform:translateY(100%);visibility:hidden;transition:transform .25s,visibility 0s .25s}
+#tog{display:block}
+#hint{display:none}
+#pc{bottom:14px;left:12px;width:calc(100vw - 24px);padding:12px}
+}
+html[dir=rtl] #panel{left:auto;right:0;border-right:0;border-left:1px solid var(--ln)}
+html[dir=rtl] #panel.hide{transform:translateX(100%)}
+html[dir=rtl] #tog{left:auto;right:12px}
+html[dir=rtl] #bar{right:auto;left:12px;justify-content:flex-start}
+html[dir=rtl] #hint{right:auto;left:14px;text-align:left}
+html[dir=rtl] .pj{text-align:right}
+html[dir=rtl] .md ul,html[dir=rtl] .md ol{padding-left:0;padding-right:20px}
+html[dir=rtl] .md ul.todo{padding-right:2px}
+html[dir=rtl] .md blockquote{border-left:0;border-right:2px solid var(--ac);padding-left:0;padding-right:8px}
+html[dir=rtl] #pc{left:auto;right:22px}
+@media (max-width:820px),(hover:none){
+html[dir=rtl] #bar{left:10px;right:58px}
+html[dir=rtl] #panel{left:0;right:0;border-left:0;border-top:1px solid var(--ln)}
+html[dir=rtl] #panel.hide{transform:translateY(100%)}
+html[dir=rtl] #pc{left:auto;right:12px}
+}
+</style></head><body>
+<div id="bgimg"></div>
+<canvas id="c"></canvas>
+<div id="panel" class="hide">
+<h1 data-i18n="appTitle">Mesh-Netz 3D</h1>
+<div class="row" style="margin:0 0 8px"><span class="s" style="margin:0" data-i18n="lang">Sprache</span><select id="lang" style="margin:0;flex:1" data-i18n-aria="lang">
+<option value="de">Deutsch</option><option value="en">English</option><option value="id">Bahasa Indonesia</option><option value="tr">Türkçe</option><option value="fa">فارسی</option>
+</select></div>
+<p class="s" data-i18n="intro">Wähle Knoten per Klick. Mit Strg oder Umschalt + Klick wählst du mehrere.</p>
+<div class="g">
+<button id="bProj" class="w" data-i18n="bProj">＋ Neues Projekt (Level 1)</button>
+<button id="bNode" data-i18n="bNode">＋ Neuer Knoten</button>
+<button id="bConn" data-i18n="bConn">⛓ Verbinden</button>
+<button id="bUp" data-i18n="bUp">▲ Höheres Projekt</button>
+<button id="bCut" data-i18n="bCut">✂ Lösen</button>
+<button id="bDel" data-i18n="bDel">🗑 Löschen</button>
+<button id="bLayout" data-i18n="bLayout">◈ Aufräumen</button>
+<button id="bAll" data-i18n="bAll">⌂ Alles zeigen</button>
+<button id="bUndo" data-i18n="bUndo">↩ Rückgängig</button>
+<button id="bRedo" data-i18n="bRedo">↪ Wiederholen</button>
+</div>
+<h2 data-i18n="hSearch">Suche &amp; Filter</h2>
+<input type="text" id="q" placeholder="Titel, Notiz oder Dateiname suchen …" data-i18n-ph="qPh" data-i18n-aria="search">
+<select id="flt" data-i18n-aria="flt">
+<option value="all" data-i18n="fltAll">Alles anzeigen</option>
+<option value="proj" data-i18n="fltProj">Nur Projekte (Level 1+)</option>
+<option value="base" data-i18n="fltBase">Nur Knoten (Level 0)</option>
+<option value="content" data-i18n="fltContent">Nur mit Inhalt</option>
+<option value="files" data-i18n="fltFiles">Nur mit Dateien</option>
+<option value="open" data-i18n="fltOpen">Nur mit offenen Aufgaben</option>
+</select>
+<div class="row"><button id="qPrev" class="mini" title="Vorheriger Treffer" data-i18n-title="prevHit">↑</button><button id="qNext" class="mini" title="Nächster Treffer" data-i18n-title="nextHit">↓</button><span class="s" id="qInfo" style="margin:0;flex:1">–</span><button id="qClr" class="mini" title="Suche leeren" data-i18n-title="clrSearch">✕</button></div>
+<label class="sw"><input type="checkbox" id="light" checked> <span data-i18n="light">Lichtfluss auf den Linien</span></label>
+<label class="sw"><input type="checkbox" id="twk" checked> <span data-i18n="twinkle">Funkeln der Sterne</span></label>
+<label class="sw"><input type="checkbox" id="starOn" checked> <span data-i18n="starsAll">Alle Sterne ein- bzw. ausblenden</span></label>
+<h2 data-i18n="hLevelPulse">Knoten-Level</h2>
+<select id="lvPulse" data-i18n-aria="levelPulseAria"></select>
+<p class="s" data-i18n="levelPulseHelp">Pulsmarkiert alle Knoten der gewählten Ebene. Die Liste wird automatisch aus dem Netz ermittelt; der erste Eintrag schaltet den Puls aus.</p>
+<h2 data-i18n="hConnPulse">Verbunden-Puls</h2>
+<label class="sw" style="justify-content:space-between"><span data-i18n="connDepthLbl">Verbindungsstufen</span><input type="number" id="connDepth" min="1" max="100" step="1" value="1" style="width:78px;margin:0" data-i18n-aria="connDepthAria"></label>
+<label class="sw"><input type="checkbox" id="connAll"> <span data-i18n="connAllLbl">Alle vorhandenen Verbindungen (bis Endknoten)</span></label>
+<p class="s" data-i18n="connHelp">„✧ Verbunden“ pulsiert ab den markierten Knoten die angegebene Zahl an Stufen (1 = nur direkt verbunden). „Alle“ bezieht alle erreichbaren Knoten bis zu den Endknoten ein.</p>
+<h2 data-i18n="hBg">Hintergrund</h2>
+<div class="row"><label class="fl" style="flex:1;text-align:center;cursor:pointer"><span data-i18n="bgUp">🖼 Eigenes Hintergrundbild hochladen</span><input type="file" id="bgFile" accept="image/*" hidden></label><button id="bgDel" class="mini" data-i18n-title="bgDelTitle" title="Hintergrundbild entfernen">✕</button></div>
+<label class="sw" style="justify-content:space-between"><span data-i18n="bgDim">Abdunkeln</span> <b id="bgdv">35 %</b></label>
+<input type="range" id="bgdim" min="0" max="90" value="35">
+<p class="s" data-i18n="bgHelp">Das Bild bleibt nur in deinem Browser gespeichert.</p>
+<h2 data-i18n="hColors">Farben</h2>
+<div class="g"><label class="fl" style="display:flex;justify-content:space-between;align-items:center"><span data-i18n="lineMarked">Linie (markiert)</span> <input type="color" id="cL" value="#8caaff"></label><label class="fl" style="display:flex;justify-content:space-between;align-items:center"><span data-i18n="nodeWord">Knoten</span> <input type="color" id="cN" value="#aebcff"></label><button id="cNr" class="w" data-i18n="resetColors">Knotenfarben zurücksetzen</button></div>
+<p class="s" data-i18n="colorsHelp">Die Linienfarbe gilt nur für die markierte Linie. Die Knotenfarbe gilt für die ausgewählten Knoten – ohne Auswahl für alle.</p>
+<h2 data-i18n="hEdges">Verbindungslinien</h2>
+<label class="sw" style="justify-content:space-between;margin-top:0"><span data-i18n="transparency">Transparenz</span> <b id="lov">0 %</b></label>
+<input type="range" id="lo" min="0" max="99" value="0" data-i18n-aria="edgeTransAria">
+<p class="s" data-i18n="edgesHelp">0 % = volle Deckkraft, 99 % = fast transparent. Gilt für alle Verbindungslinien; der Linientyp wird bei markierter Linie im Bereich „Verbindung“ gewählt.</p>
+<h2 data-i18n="hNodeLook">Aussehen der Knoten</h2>
+<label class="sw" style="justify-content:space-between;margin-top:0"><span data-i18n="glass">Glas-Transparenz</span> <b id="glv">0 %</b></label>
+<input type="range" id="gl" min="0" max="100" value="0" data-i18n-aria="glassAria">
+<select id="nst" data-i18n-aria="nodeStyleAria"></select>
+<label class="sw" style="justify-content:space-between"><span data-i18n="nodeScope">Anwenden auf</span><select id="nstScope" style="margin:0;flex:1" data-i18n-aria="nodeScope"><option value="sel" data-i18n="scopeSel">Nur Auswahl</option><option value="all" data-i18n="scopeAll">Alle Knoten</option></select></label>
+<p class="s" data-i18n="nodeLookHelp">Transparenz und Typ gelten für die ausgewählten Knoten – ohne Auswahl für alle bzw. für neue Knoten.</p>
+<div id="ed"></div>
+<h2 data-i18n="hRotation">Rotation</h2>
+<label class="sw" style="justify-content:space-between;margin-top:0"><span data-i18n="speed">Tempo</span> <b id="rsv">80 %</b></label>
+<input type="range" id="rs" min="0" max="100" value="80" data-i18n-aria="rotAria">
+<p class="s" data-i18n="rotHelp">0 % = Stillstand, 100 % = volle Geschwindigkeit. Die Kamera kreist, neigt sich und nähert sich bzw. entfernt sich zufällig.</p>
+<h2 data-i18n="hWalk">Walkthrough-Tempo</h2>
+<label class="sw" style="justify-content:space-between;margin-top:0"><span data-i18n="speed">Tempo</span> <b id="wsv">80 %</b></label>
+<input type="range" id="ws" min="0" max="100" value="80" data-i18n-aria="walkAria">
+<p class="s" data-i18n="walkHelp">0 % = Stillstand, 100 % = volle Geschwindigkeit.</p>
+<h2 data-i18n="hProjects">Projekte</h2><div id="pl"></div>
+<h2 data-i18n="hSave">Sichern &amp; Export</h2>
+<div class="g">
+<button id="bSave" data-i18n="bSave">💾 Im Browser sichern</button>
+<button id="bExp" data-i18n="bExp">⭳ Datei speichern</button>
+<label class="fl w" style="text-align:center"><span data-i18n="loadFile">⭱ Datei laden</span><input type="file" id="imp" accept=".json"></label>
+<button id="bPng" data-i18n="bPng">🖼 PNG</button>
+<button id="bSvg" data-i18n="bSvg">✒ SVG</button>
+<button id="bCsv" class="w" data-i18n="bCsv">▦ CSV (Knotenliste)</button>
+</div>
+<h2 data-i18n="hControls">Steuerung</h2>
+<p class="s" data-i18n="controlsHelp">Ziehen oder Y / X: umschauen · Pfeiltasten: um das Netz kreisen · W A S D: gehen · Q / E: runter / hoch · Umschalt: schneller · Mausrad / Pinch: vor/zurück · F: Vollbild · Umschalt + Ziehen: Bereich markieren · Doppelklick: hinfliegen · Klick auf Linie: Linie bearbeiten · Strg+Z / Strg+Y: rückgängig / wiederholen · Strg+F: Suche · Esc: schließen</p>
+</div>
+<button id="tog" title="Menü öffnen" data-i18n-title="togTitle">☰</button>
+<div id="bar"><button id="bRot" title="Automatisch um das Netz kreisen" data-i18n="bRot" data-i18n-title="bRotTitle">⟳ Rotieren</button><button id="bMM" class="on" title="Mini-Karte ein-/ausblenden" data-i18n="bMM" data-i18n-title="bMMTitle">🗺 Karte</button><button id="bTxt" title="Texte stufenweise ausblenden" data-i18n-title="bTxtTitle">Aa Texte: alle</button><button id="bPulseSel" title="Bei Auswahl Knoten und Linien bis zur gewählten Verbindungsstufe pulsieren (nochmal: aus)" data-i18n="bPulseSel" data-i18n-title="bPulseSelTitle">✧ Verbunden</button><button id="bWalk" title="Zufälliger Kamerarundgang durch das Netz" data-i18n="bWalk" data-i18n-title="bWalkTitle">🚶 Walkthrough</button><button id="bPres" title="Präsentationsmodus mit geführter Tour" data-i18n="bPres" data-i18n-title="bPresTitle">🎤 Präsentation</button><button id="bFs" title="Vollbild (Taste F)" data-i18n-title="fsTitle">⛶ Vollbild</button><button id="bClear" title="Alle Knoten und Verbindungen löschen und neu beginnen" data-i18n="bClear" data-i18n-title="bClearTitle">🗑 Szene leeren</button><button id="bBarAnim" title="Obere Buttons nach rechts einziehen" data-i18n-title="barRetract" aria-pressed="false">⇥</button></div>
+<div id="hint" data-i18n="hint">Menü: Maus an den linken Rand bewegen · Level 1 = Projekt, höhere Level verbinden Projekte · Karte unten rechts anklickbar</div>
+<div id="vw"><button id="vx" data-i18n="close">✕ Schließen</button><div id="vb"></div></div>
+<div id="pres"><div id="pc">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="badge" id="pLv">Level</span><span class="s" id="pIdx" style="margin:0;flex:1;text-align:right"></span><button id="pX" class="mini" title="Präsentation beenden (Esc)" data-i18n-title="presEndTip">✕</button></div>
+<h3 id="pT"></h3>
+<div class="md" id="pMd"></div>
+<div id="pImg"></div>
+<div class="pn"><button id="pPrev" data-i18n="pPrev">← Zurück</button><button id="pNext" data-i18n="pNext">Weiter →</button></div>
+</div></div>
+<div id="ask"><div id="askBox"><p id="askQ"></p><div class="row"><button id="askNo" class="mini">No</button><button id="askYes" class="mini">Yes</button></div></div></div>
+<div id="msg"></div>
+<script>
+"use strict";
+/* ---------- Mehrsprachigkeit ---------- */
+const I18N={
+de:{hBg:"Hintergrund",bgUp:"🖼 Eigenes Hintergrundbild hochladen",bgDelTitle:"Hintergrundbild entfernen",bgDim:"Abdunkeln",bgHelp:"Das Bild bleibt nur in deinem Browser gespeichert.",bgSet:"Hintergrundbild gesetzt",bgOff:"Hintergrundbild entfernt",bgBad:"Das ist keine Bilddatei",bgNoSave:"Bild zu groß zum Speichern – gilt nur bis zum Neuladen",nodeScope:"Anwenden auf",scopeSel:"Nur Auswahl",scopeAll:"Alle Knoten",styleAllNodes:"Stil auf alle Knoten angewendet",expBgAsk:"Hintergrundbild in den Export aufnehmen?",askYes:"Ja",askNo:"Nein",bgFromFile:"Hintergrundbild aus Datei übernommen",appTitle:"Mesh-Netz 3D",lang:"Sprache",intro:"Wähle Knoten per Klick. Mit Strg oder Umschalt + Klick wählst du mehrere.",bProj:"＋ Neues Projekt (Level 1)",bNode:"＋ Neuer Knoten",bConn:"⛓ Verbinden",bUp:"▲ Höheres Projekt",bCut:"✂ Lösen",bDel:"🗑 Löschen",bLayout:"◈ Aufräumen",bAll:"⌂ Alles zeigen",bUndo:"↩ Rückgängig",bRedo:"↪ Wiederholen",hSearch:"Suche & Filter",qPh:"Titel, Notiz oder Dateiname suchen …",search:"Suche",flt:"Filter",fltAll:"Alles anzeigen",fltProj:"Nur Projekte (Level 1+)",fltBase:"Nur Knoten (Level 0)",fltContent:"Nur mit Inhalt",fltFiles:"Nur mit Dateien",fltOpen:"Nur mit offenen Aufgaben",prevHit:"Vorheriger Treffer",nextHit:"Nächster Treffer",clrSearch:"Suche leeren",light:"Lichtfluss auf den Linien",twinkle:"Funkeln der Sterne",starsAll:"Alle Sterne ein- bzw. ausblenden",barRetract:"Obere Buttons nach rechts einziehen",barExpand:"Obere Buttons von links einblenden",filePdf:"📕 PDF",filePpt:"📊 PowerPoint",fileDoc:"📝 Word",fileXls:"📈 Excel",openFile:"Öffnen",officeHint:"Office-Datei wird zum Öffnen heruntergeladen.",pdfFail:"PDF konnte nicht geöffnet werden",hColors:"Farben",lineMarked:"Linie (markiert)",nodeWord:"Knoten",resetColors:"Knotenfarben zurücksetzen",colorsHelp:"Die Linienfarbe gilt nur für die markierte Linie. Die Knotenfarbe gilt für die ausgewählten Knoten – ohne Auswahl für alle.",hEdges:"Verbindungslinien",transparency:"Transparenz",edgeTransAria:"Transparenz der Verbindungslinien",edgesHelp:"0 % = volle Deckkraft, 99 % = fast transparent. Gilt für alle Verbindungslinien; der Linientyp wird bei markierter Linie im Bereich „Verbindung“ gewählt.",hNodeLook:"Aussehen der Knoten",glass:"Glas-Transparenz",glassAria:"Glas-Transparenz",nodeStyleAria:"Knoten-Stil",nodeLookHelp:"Transparenz gilt für die ausgewählten Knoten (ohne Auswahl für alle). Beim Typ bestimmt „Anwenden auf“, ob nur die Auswahl oder alle Knoten geändert werden.",hRotation:"Rotation",speed:"Tempo",rotAria:"Rotationstempo",rotHelp:"0 % = Stillstand, 100 % = volle Geschwindigkeit. Die Kamera kreist, neigt sich und nähert sich bzw. entfernt sich zufällig.",hWalk:"Walkthrough-Tempo",walkAria:"Walkthrough-Tempo",walkHelp:"0 % = Stillstand, 100 % = volle Geschwindigkeit.",hProjects:"Projekte",noProjects:"Noch kein Projekt vorhanden.",hSave:"Sichern & Export",bSave:"💾 Im Browser sichern",bExp:"⭳ Datei speichern",loadFile:"⭱ Datei laden",bPng:"🖼 PNG",bSvg:"✒ SVG",bCsv:"▦ CSV (Knotenliste)",hControls:"Steuerung",controlsHelp:"Ziehen oder Y / X: umschauen · Pfeiltasten: um das Netz kreisen · W A S D: gehen · Q / E: runter / hoch · Umschalt: schneller · Mausrad / Pinch: vor/zurück · F: Vollbild · Umschalt + Ziehen: Bereich markieren · Doppelklick: hinfliegen · Klick auf Linie: Linie bearbeiten · Strg+Z / Strg+Y: rückgängig / wiederholen · Strg+F: Suche · Esc: schließen",togTitle:"Menü öffnen",bRot:"⟳ Rotieren",bRotTitle:"Automatisch um das Netz kreisen",bMM:"🗺 Karte",bMMTitle:"Mini-Karte ein-/ausblenden",txtMode0:"Aa Texte: alle",txtMode1:"Aa Texte: nur Anfang",txtMode2:"Aa Texte: aus",bTxtTitle:"Texte stufenweise ausblenden",bPulseSel:"✧ Verbunden",bPulseSelTitle:"Bei Auswahl Knoten und Linien bis zur eingestellten Verbindungsstufe pulsieren (nochmal: aus)",bWalk:"🚶 Walkthrough",bWalkTitle:"Zufälliger Kamerarundgang durch das Netz",bPres:"🎤 Präsentation",bPresTitle:"Präsentationsmodus mit geführter Tour",fsEnter:"⛶ Vollbild",fsExit:"⛶ Vollbild beenden",fsTitle:"Vollbild (Taste F)",hint:"Menü: Maus an den linken Rand bewegen · Level 1 = Projekt, höhere Level verbinden Projekte · Karte unten rechts anklickbar",close:"✕ Schließen",presEndTip:"Präsentation beenden (Esc)",level:"Level",pPrev:"← Zurück",pNext:"Weiter →",pDone:"✓ Fertig",overview:"Übersicht",noNotes:"Keine Notizen.",undoNone:"Nichts rückgängig zu machen",undoDone:"Rückgängig",redoNone:"Nichts zu wiederholen",redoDone:"Wiederholt",projNew:"Neues Projekt (Level 1) angelegt",nodeConnected:"Knoten angelegt und verbunden",nodePlain:"Knoten angelegt (noch ohne Verbindung)",need2nodes:"Wähle mindestens 2 Knoten aus",connected:"Verbunden",unlinked:"Verbindung gelöst",need2orLine:"Wähle genau 2 Knoten oder eine Linie aus",need1proj:"Wähle mindestens 1 Projekt oder Knoten aus",projLevelN:"Projekt Level {0} angelegt",connDeleted:"Verbindung gelöscht",nothingSel:"Nichts ausgewählt",deleted:"Gelöscht",selectLineFirst:"Klicke zuerst eine Verbindungslinie an",colorsReset:"Knotenfarben zurückgesetzt",rotationOff:"Rotation aus",rotationOnZero:"Rotation läuft – Tempo steht auf 0 %",rotationOn:"Kamera kreist, neigt sich und nähert/entfernt sich zufällig",fsUnsupported:"Vollbild wird hier nicht unterstützt",fsBlocked:"Vollbild wurde blockiert",walkOn:"Zufälliger Rundgang – zum Beenden Taste oder Maus benutzen",walkOff:"Walkthrough aus",textsAll:"Alle Texte eingeblendet",textsKids:"Texte der Kind-Knoten ausgeblendet",textsOff:"Alle Texte ausgeblendet",newNodesStyle:"Neue Knoten erhalten diesen Typ",noNodesLayout:"Noch keine Knoten zum Anordnen",layoutDone:"Netz nach Ebenen aufgeräumt",noNodesPres:"Noch keine Knoten für eine Präsentation",presStart:"Präsentation – ← → oder Leertaste, Esc beendet",presEndMsg:"Präsentation beendet",pngSaved:"PNG gespeichert",pngFail:"PNG konnte nicht erzeugt werden",nothingExport:"Noch nichts zu exportieren",svgSaved:"SVG gespeichert",csvSaved:"CSV gespeichert",noHits:"Keine Treffer",hitOf:"Treffer {0} von {1}",filterReset:"Filter zurückgesetzt",mmOn:"Mini-Karte an",mmOff:"Mini-Karte aus",pulseSelOn:"Auswahl: verbundene Knoten und Linien pulsieren",pulseSelOff:"Puls der verbundenen Knoten aus",savedBrowser:"Im Browser gesichert",tooBig:"Zu groß für den Browser-Speicher – bitte „Datei speichern“ nutzen",fileSaved:"Datei gespeichert",loaded:"Geladen",fileError:"Datei konnte nicht gelesen werden",startHint:"Menü: Maus an den linken Bildschirmrand bewegen",fileAdded:"{0} hinzugefügt",projectHdr:"Projekt (Level {0})",notes:"Notizen (Markdown)",preview:"👁 Vorschau",edit:"✎ Bearbeiten",notesPh:"# Titel\n**fett**, *kursiv*\n- [ ] Aufgabe\n- [x] erledigt",fileText:"📄 Textdatei",fileImg:"🖼 Bild",fileVid:"🎬 Video",fileHtml:"🌐 HTML-Seite",enlarge:"Groß anzeigen",remove:"Entfernen",play:"▶ Play",pause:"⏸ Pause",restart:"⏮ Anfang",hConnection:"Verbindung",edgeLabelPh:"Bezeichnung, z. B. nutzt, gehört zu …",edgeLabelAria:"Bezeichnung der Verbindung",arrowAria:"Pfeilrichtung",arrowNone:"Kein Pfeil",arrowAB:"Pfeil: {0} → {1}",arrowBA:"Pfeil: {0} → {1}",lineTypeAria:"Linientyp",delEdge:"✂ Verbindung löschen",edgeColorHelp:"Farbe: oben bei „Linie (markiert)“.",hContent:"Inhalt",selNodes:"{0} Knoten ausgewählt.",selEdges:"{0} Verbindung(en) markiert – Farbe oben wählen.",selectSingle:"Wähle einen einzelnen Knoten oder eine Linie, um Inhalte zu bearbeiten.",levelN:"Level {0}",edgeType0:"Durchgezogen",edgeType1:"Gestrichelt",edgeType2:"Punktiert",edgeType3:"Wellenlinie",edgeType4:"Zickzack",edgeType5:"Doppelt",style0:"Kugel",style1:"Ring",style2:"Würfel",style3:"Diamant",style4:"Stern",style5:"Sechseck",style6:"Pyramide",style7:"Planet",style8:"Zielscheibe",style9:"Kreuz",style10:"Kachel",defaultProject:"Projekt ",defaultNode:"Knoten ",searchHits:"{0} Treffer",titleAria:"Titel",csvId:"ID",csvTitle:"Titel",csvLevel:"Level",csvX:"X",csvY:"Y",csvZ:"Z",csvColor:"Farbe",csvStyle:"Stil",csvGlass:"Glas",csvLinks:"Verbindungen",csvFiles:"Dateien",csvOpen:"Aufgaben_offen",csvTotal:"Aufgaben_gesamt",csvNotes:"Notizen",sampleProj:"Demo-Projekt",samplePText:"Beispiel: Kontakte mit n:n-Verbindungen.\n\n- [x] Knoten anklicken\n- [ ] Texte, Bilder und Videos hinzufügen\n- [ ] Verbindung mit Bezeichnung versehen",sampleAText:"# Anna\n\n**Projektleitung**\n\n- [x] Kickoff\n- [ ] Konzept\n- [ ] Freigabe",bClear:"🗑 Szene leeren",bClearTitle:"Alle Knoten und Verbindungen löschen und neu beginnen",clearConfirm:"Wirklich alle Knoten und Verbindungen löschen? Mit „Rückgängig“ lässt sich das wiederherstellen.",clearDone:"Szene geleert – bereit für ein neues Netz",clearEmpty:"Die Szene ist bereits leer",hLevelPulse:"Knoten-Level",levelPulseAria:"Knoten-Level für den Puls auswählen",levelPulseOff:"Kein Level (aus)",levelPulseHelp:"Pulsmarkiert alle Knoten der gewählten Ebene. Die Liste wird automatisch aus dem Netz ermittelt; der erste Eintrag schaltet den Puls aus.",levelPulseOn:"Level {0} pulsiert",levelPulseOffMsg:"Level-Puls aus",lineScopeSel:"Nur markierte Linie",lineScopeAll:"Alle Linien",lineTypeHelp:"Der Linientyp gilt für die markierte Linie oder – je nach Auswahl – für alle Verbindungen.",hConnPulse:"Verbunden-Puls",connDepthLbl:"Verbindungsstufen",connDepthAria:"Anzahl der Verbindungsstufen für den Verbunden-Puls",connAllLbl:"Alle vorhandenen Verbindungen (bis Endknoten)",connHelp:"„✧ Verbunden“ pulsiert ab den markierten Knoten die angegebene Zahl an Stufen (1 = nur direkt verbunden). „Alle“ bezieht alle erreichbaren Knoten bis zu den Endknoten ein.",connDepthMsg:"Verbunden-Puls: {0} Stufe(n)",connAllOn:"Verbunden-Puls: alle erreichbaren Verbindungen",langChanged:"Sprache geändert"},
+en:{hBg:"Background",bgUp:"🖼 Upload your own background image",bgDelTitle:"Remove background image",bgDim:"Darken",bgHelp:"The image is stored only in your browser.",bgSet:"Background image set",bgOff:"Background image removed",bgBad:"That is not an image file",bgNoSave:"Image too large to save – it only lasts until you reload",nodeScope:"Apply to",scopeSel:"Selection only",scopeAll:"All nodes",styleAllNodes:"Style applied to all nodes",expBgAsk:"Include the background image in the export?",askYes:"Yes",askNo:"No",bgFromFile:"Background image imported from file",appTitle:"Mesh Network 3D",lang:"Language",intro:"Click a node to select it. Ctrl or Shift + click selects several.",bProj:"＋ New project (level 1)",bNode:"＋ New node",bConn:"⛓ Connect",bUp:"▲ Higher project",bCut:"✂ Detach",bDel:"🗑 Delete",bLayout:"◈ Tidy up",bAll:"⌂ Show all",bUndo:"↩ Undo",bRedo:"↪ Redo",hSearch:"Search & filter",qPh:"Search title, note or file name …",search:"Search",flt:"Filter",fltAll:"Show all",fltProj:"Projects only (level 1+)",fltBase:"Nodes only (level 0)",fltContent:"With content only",fltFiles:"With files only",fltOpen:"With open tasks only",prevHit:"Previous match",nextHit:"Next match",clrSearch:"Clear search",light:"Light flow on the lines",twinkle:"Star twinkle",starsAll:"Show/hide all stars",barRetract:"Retract top buttons to the right",barExpand:"Show top buttons from the left",filePdf:"📕 PDF",filePpt:"📊 PowerPoint",fileDoc:"📝 Word",fileXls:"📈 Excel",openFile:"Open",officeHint:"The Office file is downloaded to open it.",pdfFail:"The PDF could not be opened",hColors:"Colours",lineMarked:"Line (selected)",nodeWord:"Node",resetColors:"Reset node colours",colorsHelp:"The line colour applies only to the selected line. The node colour applies to the selected nodes – or to all if nothing is selected.",hEdges:"Connection lines",transparency:"Transparency",edgeTransAria:"Transparency of the connection lines",edgesHelp:"0 % = fully opaque, 99 % = almost transparent. Applies to all connection lines; the line type is chosen in the “Connection” section when a line is selected.",hNodeLook:"Node appearance",glass:"Glass transparency",glassAria:"Glass transparency",nodeStyleAria:"Node style",nodeLookHelp:"Transparency applies to the selected nodes (or to all when nothing is selected). For the style, “Apply to” decides whether only the selection or all nodes change.",hRotation:"Rotation",speed:"Speed",rotAria:"Rotation speed",rotHelp:"0 % = stopped, 100 % = full speed. The camera orbits, tilts and randomly moves closer or further away.",hWalk:"Walkthrough speed",walkAria:"Walkthrough speed",walkHelp:"0 % = stopped, 100 % = full speed.",hProjects:"Projects",noProjects:"No project yet.",hSave:"Save & export",bSave:"💾 Save in browser",bExp:"⭳ Save file",loadFile:"⭱ Load file",bPng:"🖼 PNG",bSvg:"✒ SVG",bCsv:"▦ CSV (node list)",hControls:"Controls",controlsHelp:"Drag or Y / X: look around · Arrow keys: orbit the network · W A S D: move · Q / E: down / up · Shift: faster · Mouse wheel / pinch: forward/back · F: fullscreen · Shift + drag: select area · Double-click: fly to · Click a line: edit line · Ctrl+Z / Ctrl+Y: undo / redo · Ctrl+F: search · Esc: close",togTitle:"Open menu",bRot:"⟳ Rotate",bRotTitle:"Automatically orbit the network",bMM:"🗺 Map",bMMTitle:"Show/hide minimap",txtMode0:"Aa Text: all",txtMode1:"Aa Text: main only",txtMode2:"Aa Text: off",bTxtTitle:"Hide texts step by step",bPulseSel:"✧ Connected",bPulseSelTitle:"Pulse nodes and lines up to the chosen connection depth for the selection (click again: off)",bWalk:"🚶 Walkthrough",bWalkTitle:"Random camera tour through the network",bPres:"🎤 Presentation",bPresTitle:"Presentation mode with guided tour",fsEnter:"⛶ Fullscreen",fsExit:"⛶ Exit fullscreen",fsTitle:"Fullscreen (key F)",hint:"Menu: move the mouse to the left edge · Level 1 = project, higher levels connect projects · click the map at the bottom right",close:"✕ Close",presEndTip:"End presentation (Esc)",level:"Level",pPrev:"← Back",pNext:"Next →",pDone:"✓ Done",overview:"Overview",noNotes:"No notes.",undoNone:"Nothing to undo",undoDone:"Undone",redoNone:"Nothing to redo",redoDone:"Redone",projNew:"New project (level 1) created",nodeConnected:"Node created and connected",nodePlain:"Node created (not connected yet)",need2nodes:"Select at least 2 nodes",connected:"Connected",unlinked:"Connection detached",need2orLine:"Select exactly 2 nodes or one line",need1proj:"Select at least 1 project or node",projLevelN:"Project level {0} created",connDeleted:"Connection deleted",nothingSel:"Nothing selected",deleted:"Deleted",selectLineFirst:"Click a connection line first",colorsReset:"Node colours reset",rotationOff:"Rotation off",rotationOnZero:"Rotation running – speed is at 0 %",rotationOn:"Camera orbits, tilts and randomly moves closer/further",fsUnsupported:"Fullscreen is not supported here",fsBlocked:"Fullscreen was blocked",walkOn:"Random tour – use a key or the mouse to stop",walkOff:"Walkthrough off",textsAll:"All texts shown",textsKids:"Child node texts hidden",textsOff:"All texts hidden",newNodesStyle:"New nodes will use this style",noNodesLayout:"No nodes to arrange yet",layoutDone:"Network arranged by levels",noNodesPres:"No nodes for a presentation yet",presStart:"Presentation – ← → or space, Esc to end",presEndMsg:"Presentation ended",pngSaved:"PNG saved",pngFail:"Could not create PNG",nothingExport:"Nothing to export yet",svgSaved:"SVG saved",csvSaved:"CSV saved",noHits:"No matches",hitOf:"Match {0} of {1}",filterReset:"Filter reset",mmOn:"Minimap on",mmOff:"Minimap off",pulseSelOn:"Selection: connected nodes and lines pulsing",pulseSelOff:"Connected pulse off",savedBrowser:"Saved in browser",tooBig:"Too large for browser storage – please use “Save file”",fileSaved:"File saved",loaded:"Loaded",fileError:"File could not be read",startHint:"Menu: move the mouse to the left edge of the screen",fileAdded:"{0} added",projectHdr:"Project (level {0})",notes:"Notes (Markdown)",preview:"👁 Preview",edit:"✎ Edit",notesPh:"# Title\n**bold**, *italic*\n- [ ] task\n- [x] done",fileText:"📄 Text file",fileImg:"🖼 Image",fileVid:"🎬 Video",fileHtml:"🌐 HTML page",enlarge:"Show large",remove:"Remove",play:"▶ Play",pause:"⏸ Pause",restart:"⏮ Restart",hConnection:"Connection",edgeLabelPh:"Label, e.g. uses, belongs to …",edgeLabelAria:"Connection label",arrowAria:"Arrow direction",arrowNone:"No arrow",arrowAB:"Arrow: {0} → {1}",arrowBA:"Arrow: {0} → {1}",lineTypeAria:"Line type",delEdge:"✂ Delete connection",edgeColorHelp:"Colour: at “Line (selected)” above.",hContent:"Content",selNodes:"{0} node(s) selected.",selEdges:"{0} connection(s) selected – choose the colour above.",selectSingle:"Select a single node or a line to edit its content.",levelN:"Level {0}",edgeType0:"Solid",edgeType1:"Dashed",edgeType2:"Dotted",edgeType3:"Wavy",edgeType4:"Zigzag",edgeType5:"Double",style0:"Sphere",style1:"Ring",style2:"Cube",style3:"Diamond",style4:"Star",style5:"Hexagon",style6:"Pyramid",style7:"Planet",style8:"Target",style9:"Cross",style10:"Tile",defaultProject:"Project ",defaultNode:"Node ",searchHits:"{0} match(es)",titleAria:"Title",csvId:"ID",csvTitle:"Title",csvLevel:"Level",csvX:"X",csvY:"Y",csvZ:"Z",csvColor:"Colour",csvStyle:"Style",csvGlass:"Glass",csvLinks:"Connections",csvFiles:"Files",csvOpen:"Tasks_open",csvTotal:"Tasks_total",csvNotes:"Notes",sampleProj:"Demo project",samplePText:"Example: contacts with n:n connections.\n\n- [x] Click nodes\n- [ ] Add texts, images and videos\n- [ ] Give a connection a label",sampleAText:"# Anna\n\n**Project lead**\n\n- [x] Kick-off\n- [ ] Concept\n- [ ] Approval",bClear:"🗑 Clear scene",bClearTitle:"Delete all nodes and connections and start over",clearConfirm:"Delete all nodes and connections? You can restore them with “Undo”.",clearDone:"Scene cleared – ready for a new network",clearEmpty:"The scene is already empty",hLevelPulse:"Node levels",levelPulseAria:"Choose a node level to pulse",levelPulseOff:"No level (off)",levelPulseHelp:"Pulses all nodes on the chosen level. The list is detected automatically from the network; the first entry turns the pulse off.",levelPulseOn:"Level {0} pulsing",levelPulseOffMsg:"Level pulse off",lineScopeSel:"Selected line only",lineScopeAll:"All lines",lineTypeHelp:"The line type applies to the selected line or – depending on the choice – to all connections.",hConnPulse:"Connected pulse",connDepthLbl:"Connection depth",connDepthAria:"Number of connection levels for the connected pulse",connAllLbl:"All existing connections (to end nodes)",connHelp:"“✧ Connected” pulses nodes and lines starting from the selected nodes for the given number of levels (1 = direct neighbours only). “All” includes every reachable node up to the end nodes.",connDepthMsg:"Connected pulse: {0} level(s)",connAllOn:"Connected pulse: all reachable connections",langChanged:"Language changed"},
+id:{hBg:"Latar belakang",bgUp:"🖼 Unggah gambar latar sendiri",bgDelTitle:"Hapus gambar latar",bgDim:"Gelapkan",bgHelp:"Gambar hanya disimpan di browser Anda.",bgSet:"Gambar latar diatur",bgOff:"Gambar latar dihapus",bgBad:"Itu bukan file gambar",bgNoSave:"Gambar terlalu besar untuk disimpan – hanya sampai dimuat ulang",nodeScope:"Terapkan pada",scopeSel:"Hanya pilihan",scopeAll:"Semua simpul",styleAllNodes:"Gaya diterapkan ke semua simpul",expBgAsk:"Sertakan gambar latar dalam ekspor?",askYes:"Ya",askNo:"Tidak",bgFromFile:"Gambar latar diimpor dari berkas",appTitle:"Jaringan Mesh 3D",lang:"Bahasa",intro:"Klik simpul untuk memilih. Ctrl atau Shift + klik memilih beberapa.",bProj:"＋ Proyek baru (level 1)",bNode:"＋ Simpul baru",bConn:"⛓ Hubungkan",bUp:"▲ Proyek lebih tinggi",bCut:"✂ Lepaskan",bDel:"🗑 Hapus",bLayout:"◈ Rapikan",bAll:"⌂ Tampilkan semua",bUndo:"↩ Urungkan",bRedo:"↪ Ulangi",hSearch:"Pencarian & filter",qPh:"Cari judul, catatan, atau nama berkas …",search:"Pencarian",flt:"Filter",fltAll:"Tampilkan semua",fltProj:"Hanya proyek (level 1+)",fltBase:"Hanya simpul (level 0)",fltContent:"Hanya yang berisi",fltFiles:"Hanya yang punya berkas",fltOpen:"Hanya dengan tugas terbuka",prevHit:"Hasil sebelumnya",nextHit:"Hasil berikutnya",clrSearch:"Kosongkan pencarian",light:"Aliran cahaya pada garis",twinkle:"Kelip bintang",starsAll:"Tampilkan/sembunyikan semua bintang",barRetract:"Tarik tombol atas ke kanan",barExpand:"Tampilkan tombol atas dari kiri",filePdf:"📕 PDF",filePpt:"📊 PowerPoint",fileDoc:"📝 Word",fileXls:"📈 Excel",openFile:"Buka",officeHint:"Berkas Office diunduh untuk dibuka.",pdfFail:"PDF tidak dapat dibuka",hColors:"Warna",lineMarked:"Garis (dipilih)",nodeWord:"Simpul",resetColors:"Atur ulang warna simpul",colorsHelp:"Warna garis hanya berlaku untuk garis yang dipilih. Warna simpul berlaku untuk simpul terpilih – tanpa pilihan untuk semua.",hEdges:"Garis penghubung",transparency:"Transparansi",edgeTransAria:"Transparansi garis penghubung",edgesHelp:"0 % = sepenuhnya pekat, 99 % = hampir transparan. Berlaku untuk semua garis penghubung; jenis garis dipilih di bagian “Hubungan” saat garis dipilih.",hNodeLook:"Tampilan simpul",glass:"Transparansi kaca",glassAria:"Transparansi kaca",nodeStyleAria:"Gaya simpul",nodeLookHelp:"Transparansi berlaku untuk simpul terpilih (tanpa pilihan untuk semua). Untuk jenis, “Terapkan pada” menentukan apakah hanya pilihan atau semua simpul yang diubah.",hRotation:"Rotasi",speed:"Kecepatan",rotAria:"Kecepatan rotasi",rotHelp:"0 % = berhenti, 100 % = kecepatan penuh. Kamera mengorbit, memiringkan, dan menjauh/mendekat secara acak.",hWalk:"Kecepatan walkthrough",walkAria:"Kecepatan walkthrough",walkHelp:"0 % = berhenti, 100 % = kecepatan penuh.",hProjects:"Proyek",noProjects:"Belum ada proyek.",hSave:"Simpan & ekspor",bSave:"💾 Simpan di peramban",bExp:"⭳ Simpan berkas",loadFile:"⭱ Muat berkas",bPng:"🖼 PNG",bSvg:"✒ SVG",bCsv:"▦ CSV (daftar simpul)",hControls:"Kontrol",controlsHelp:"Seret atau Y / X: lihat sekeliling · Tombol panah: mengorbit jaringan · W A S D: bergerak · Q / E: turun / naik · Shift: lebih cepat · Roda tetikus / pinch: maju/mundur · F: layar penuh · Shift + seret: pilih area · Klik dua kali: terbang ke · Klik garis: edit garis · Ctrl+Z / Ctrl+Y: urungkan / ulangi · Ctrl+F: cari · Esc: tutup",togTitle:"Buka menu",bRot:"⟳ Putar",bRotTitle:"Mengorbit jaringan secara otomatis",bMM:"🗺 Peta",bMMTitle:"Tampilkan/sembunyikan peta mini",txtMode0:"Aa Teks: semua",txtMode1:"Aa Teks: hanya utama",txtMode2:"Aa Teks: mati",bTxtTitle:"Sembunyikan teks bertahap",bPulseSel:"✧ Terhubung",bPulseSelTitle:"Denyutkan simpul dan garis hingga kedalaman hubungan terpilih untuk pilihan (klik lagi: mati)",bWalk:"🚶 Walkthrough",bWalkTitle:"Tur kamera acak melalui jaringan",bPres:"🎤 Presentasi",bPresTitle:"Mode presentasi dengan tur terpandu",fsEnter:"⛶ Layar penuh",fsExit:"⛶ Keluar layar penuh",fsTitle:"Layar penuh (tombol F)",hint:"Menu: gerakkan tetikus ke tepi kiri · Level 1 = proyek, level lebih tinggi menghubungkan proyek · peta di kanan bawah dapat diklik",close:"✕ Tutup",presEndTip:"Akhiri presentasi (Esc)",level:"Level",pPrev:"← Kembali",pNext:"Lanjut →",pDone:"✓ Selesai",overview:"Ikhtisar",noNotes:"Tidak ada catatan.",undoNone:"Tidak ada yang bisa diurungkan",undoDone:"Diurungkan",redoNone:"Tidak ada yang bisa diulangi",redoDone:"Diulangi",projNew:"Proyek baru (level 1) dibuat",nodeConnected:"Simpul dibuat dan dihubungkan",nodePlain:"Simpul dibuat (belum terhubung)",need2nodes:"Pilih minimal 2 simpul",connected:"Terhubung",unlinked:"Hubungan dilepaskan",need2orLine:"Pilih tepat 2 simpul atau satu garis",need1proj:"Pilih minimal 1 proyek atau simpul",projLevelN:"Proyek level {0} dibuat",connDeleted:"Hubungan dihapus",nothingSel:"Tidak ada yang dipilih",deleted:"Dihapus",selectLineFirst:"Klik garis penghubung terlebih dahulu",colorsReset:"Warna simpul diatur ulang",rotationOff:"Rotasi mati",rotationOnZero:"Rotasi berjalan – kecepatan 0 %",rotationOn:"Kamera mengorbit, memiringkan, dan mendekat/menjauh secara acak",fsUnsupported:"Layar penuh tidak didukung di sini",fsBlocked:"Layar penuh diblokir",walkOn:"Tur acak – gunakan tombol atau tetikus untuk berhenti",walkOff:"Walkthrough mati",textsAll:"Semua teks ditampilkan",textsKids:"Teks simpul anak disembunyikan",textsOff:"Semua teks disembunyikan",newNodesStyle:"Simpul baru akan memakai gaya ini",noNodesLayout:"Belum ada simpul untuk ditata",layoutDone:"Jaringan ditata menurut level",noNodesPres:"Belum ada simpul untuk presentasi",presStart:"Presentasi – ← → atau spasi, Esc untuk mengakhiri",presEndMsg:"Presentasi diakhiri",pngSaved:"PNG disimpan",pngFail:"PNG tidak dapat dibuat",nothingExport:"Belum ada yang diekspor",svgSaved:"SVG disimpan",csvSaved:"CSV disimpan",noHits:"Tidak ada hasil",hitOf:"Hasil {0} dari {1}",filterReset:"Filter diatur ulang",mmOn:"Peta mini aktif",mmOff:"Peta mini mati",pulseSelOn:"Pilihan: simpul dan garis terhubung berdenyut",pulseSelOff:"Denyut terhubung mati",savedBrowser:"Disimpan di peramban",tooBig:"Terlalu besar untuk penyimpanan peramban – gunakan “Simpan berkas”",fileSaved:"Berkas disimpan",loaded:"Dimuat",fileError:"Berkas tidak dapat dibaca",startHint:"Menu: gerakkan tetikus ke tepi kiri layar",fileAdded:"{0} ditambahkan",projectHdr:"Proyek (level {0})",notes:"Catatan (Markdown)",preview:"👁 Pratinjau",edit:"✎ Edit",notesPh:"# Judul\n**tebal**, *miring*\n- [ ] tugas\n- [x] selesai",fileText:"📄 Berkas teks",fileImg:"🖼 Gambar",fileVid:"🎬 Video",fileHtml:"🌐 Halaman HTML",enlarge:"Tampilkan besar",remove:"Hapus",play:"▶ Main",pause:"⏸ Jeda",restart:"⏮ Awal",hConnection:"Hubungan",edgeLabelPh:"Label, mis. menggunakan, milik …",edgeLabelAria:"Label hubungan",arrowAria:"Arah panah",arrowNone:"Tanpa panah",arrowAB:"Panah: {0} → {1}",arrowBA:"Panah: {0} → {1}",lineTypeAria:"Jenis garis",delEdge:"✂ Hapus hubungan",edgeColorHelp:"Warna: di “Garis (dipilih)” di atas.",hContent:"Isi",selNodes:"{0} simpul dipilih.",selEdges:"{0} hubungan ditandai – pilih warna di atas.",selectSingle:"Pilih satu simpul atau satu garis untuk mengedit isinya.",levelN:"Level {0}",edgeType0:"Garis penuh",edgeType1:"Putus-putus",edgeType2:"Titik-titik",edgeType3:"Bergelombang",edgeType4:"Zigzag",edgeType5:"Ganda",style0:"Bola",style1:"Cincin",style2:"Kubus",style3:"Berlian",style4:"Bintang",style5:"Heksagon",style6:"Piramida",style7:"Planet",style8:"Sasaran",style9:"Salib",style10:"Ubin",defaultProject:"Proyek ",defaultNode:"Simpul ",searchHits:"{0} hasil",titleAria:"Judul",csvId:"ID",csvTitle:"Judul",csvLevel:"Level",csvX:"X",csvY:"Y",csvZ:"Z",csvColor:"Warna",csvStyle:"Gaya",csvGlass:"Kaca",csvLinks:"Hubungan",csvFiles:"Berkas",csvOpen:"Tugas_terbuka",csvTotal:"Tugas_total",csvNotes:"Catatan",sampleProj:"Proyek demo",samplePText:"Contoh: kontak dengan hubungan n:n.\n\n- [x] Klik simpul\n- [ ] Tambahkan teks, gambar, dan video\n- [ ] Beri label pada hubungan",sampleAText:"# Anna\n\n**Pemimpin proyek**\n\n- [x] Kickoff\n- [ ] Konsep\n- [ ] Persetujuan",bClear:"🗑 Kosongkan adegan",bClearTitle:"Hapus semua simpul dan hubungan lalu mulai baru",clearConfirm:"Hapus semua simpul dan hubungan? Anda dapat memulihkannya dengan “Urungkan”.",clearDone:"Adegan dikosongkan – siap untuk jaringan baru",clearEmpty:"Adegan sudah kosong",hLevelPulse:"Level simpul",levelPulseAria:"Pilih level simpul untuk denyut",levelPulseOff:"Tanpa level (mati)",levelPulseHelp:"Mendenyutkan semua simpul pada level terpilih. Daftar dideteksi otomatis dari jaringan; entri pertama mematikan denyut.",levelPulseOn:"Level {0} berdenyut",levelPulseOffMsg:"Denyut level mati",lineScopeSel:"Hanya garis dipilih",lineScopeAll:"Semua garis",lineTypeHelp:"Jenis garis berlaku untuk garis yang dipilih atau – tergantung pilihan – untuk semua hubungan.",hConnPulse:"Denyut terhubung",connDepthLbl:"Kedalaman hubungan",connDepthAria:"Jumlah tingkat hubungan untuk denyut terhubung",connAllLbl:"Semua hubungan yang ada (hingga simpul akhir)",connHelp:"“✧ Terhubung” mendenyutkan simpul dan garis mulai dari simpul terpilih sebanyak tingkat yang ditentukan (1 = hanya tetangga langsung). “Semua” mencakup semua simpul yang dapat dijangkau hingga simpul akhir.",connDepthMsg:"Denyut terhubung: {0} tingkat",connAllOn:"Denyut terhubung: semua hubungan yang dapat dijangkau",langChanged:"Bahasa diubah"},
+tr:{hBg:"Arka plan",bgUp:"🖼 Kendi arka plan görselini yükle",bgDelTitle:"Arka plan görselini kaldır",bgDim:"Karart",bgHelp:"Görsel yalnızca tarayıcınızda saklanır.",bgSet:"Arka plan görseli ayarlandı",bgOff:"Arka plan görseli kaldırıldı",bgBad:"Bu bir görsel dosyası değil",bgNoSave:"Görsel kaydedilemeyecek kadar büyük – yalnızca yeniden yüklemeye kadar geçerli",nodeScope:"Uygulanacak",scopeSel:"Yalnızca seçim",scopeAll:"Tüm düğümler",styleAllNodes:"Stil tüm düğümlere uygulandı",expBgAsk:"Arka plan görseli dışa aktarmaya eklensin mi?",askYes:"Evet",askNo:"Hayır",bgFromFile:"Arka plan görseli dosyadan alındı",appTitle:"Mesh Ağı 3D",lang:"Dil",intro:"Düğüme tıklayarak seçin. Ctrl veya Shift + tıklama birden fazla seçer.",bProj:"＋ Yeni proje (seviye 1)",bNode:"＋ Yeni düğüm",bConn:"⛓ Bağla",bUp:"▲ Daha üst proje",bCut:"✂ Ayır",bDel:"🗑 Sil",bLayout:"◈ Düzenle",bAll:"⌂ Tümünü göster",bUndo:"↩ Geri al",bRedo:"↪ Yinele",hSearch:"Arama ve filtre",qPh:"Başlık, not veya dosya adı ara …",search:"Arama",flt:"Filtre",fltAll:"Tümünü göster",fltProj:"Yalnızca projeler (seviye 1+)",fltBase:"Yalnızca düğümler (seviye 0)",fltContent:"Yalnızca içerikli",fltFiles:"Yalnızca dosyalı",fltOpen:"Yalnızca açık görevli",prevHit:"Önceki sonuç",nextHit:"Sonraki sonuç",clrSearch:"Aramayı temizle",light:"Çizgilerde ışık akışı",twinkle:"Yıldızların parıldaması",starsAll:"Tüm yıldızları göster/gizle",barRetract:"Üst düğmeleri sağa doğru içeri çek",barExpand:"Üst düğmeleri soldan göster",filePdf:"📕 PDF",filePpt:"📊 PowerPoint",fileDoc:"📝 Word",fileXls:"📈 Excel",openFile:"Aç",officeHint:"Office dosyası açmak için indirilir.",pdfFail:"PDF açılamadı",hColors:"Renkler",lineMarked:"Çizgi (seçili)",nodeWord:"Düğüm",resetColors:"Düğüm renklerini sıfırla",colorsHelp:"Çizgi rengi yalnızca seçili çizgi için geçerlidir. Düğüm rengi seçili düğümler için geçerlidir – seçim yoksa tümü için.",hEdges:"Bağlantı çizgileri",transparency:"Saydamlık",edgeTransAria:"Bağlantı çizgilerinin saydamlığı",edgesHelp:"0 % = tamamen opak, 99 % = neredeyse saydam. Tüm bağlantı çizgileri için geçerlidir; çizgi türü, çizgi seçiliyken “Bağlantı” bölümünde seçilir.",hNodeLook:"Düğüm görünümü",glass:"Cam saydamlığı",glassAria:"Cam saydamlığı",nodeStyleAria:"Düğüm stili",nodeLookHelp:"Saydamlık seçili düğümler için geçerlidir (seçim yoksa tümü). Tür için “Uygulanacak”, yalnızca seçimin mi yoksa tüm düğümlerin mi değişeceğini belirler.",hRotation:"Döndürme",speed:"Hız",rotAria:"Döndürme hızı",rotHelp:"0 % = durur, 100 % = tam hız. Kamera yörüngede döner, eğilir ve rastgele yaklaşır/uzaklaşır.",hWalk:"Walkthrough hızı",walkAria:"Walkthrough hızı",walkHelp:"0 % = durur, 100 % = tam hız.",hProjects:"Projeler",noProjects:"Henüz proje yok.",hSave:"Kaydet ve dışa aktar",bSave:"💾 Tarayıcıya kaydet",bExp:"⭳ Dosyayı kaydet",loadFile:"⭱ Dosya yükle",bPng:"🖼 PNG",bSvg:"✒ SVG",bCsv:"▦ CSV (düğüm listesi)",hControls:"Kontroller",controlsHelp:"Sürükle veya Y / X: etrafa bak · Ok tuşları: ağın etrafında dön · W A S D: yürü · Q / E: aşağı / yukarı · Shift: daha hızlı · Fare tekerleği / pinch: ileri/geri · F: tam ekran · Shift + sürükle: alan seç · Çift tıkla: oraya uç · Çizgiye tıkla: çizgiyi düzenle · Ctrl+Z / Ctrl+Y: geri al / yinele · Ctrl+F: ara · Esc: kapat",togTitle:"Menüyü aç",bRot:"⟳ Döndür",bRotTitle:"Ağın etrafında otomatik dön",bMM:"🗺 Harita",bMMTitle:"Mini haritayı göster/gizle",txtMode0:"Aa Metin: tümü",txtMode1:"Aa Metin: yalnızca ana",txtMode2:"Aa Metin: kapalı",bTxtTitle:"Metinleri kademeli gizle",bPulseSel:"✧ Bağlı",bPulseSelTitle:"Seçim için düğümleri ve çizgileri seçilen bağlantı derinliğine kadar nabız gibi attır (tekrar: kapalı)",bWalk:"🚶 Walkthrough",bWalkTitle:"Ağ içinde rastgele kamera turu",bPres:"🎤 Sunum",bPresTitle:"Rehberli turlu sunum modu",fsEnter:"⛶ Tam ekran",fsExit:"⛶ Tam ekrandan çık",fsTitle:"Tam ekran (F tuşu)",hint:"Menü: fareyi sol kenara götür · Seviye 1 = proje, daha yüksek seviyeler projeleri bağlar · sağ alttaki harita tıklanabilir",close:"✕ Kapat",presEndTip:"Sunumu bitir (Esc)",level:"Seviye",pPrev:"← Geri",pNext:"İleri →",pDone:"✓ Bitti",overview:"Genel bakış",noNotes:"Not yok.",undoNone:"Geri alınacak bir şey yok",undoDone:"Geri alındı",redoNone:"Yinelenecek bir şey yok",redoDone:"Yinelendi",projNew:"Yeni proje (seviye 1) oluşturuldu",nodeConnected:"Düğüm oluşturuldu ve bağlandı",nodePlain:"Düğüm oluşturuldu (henüz bağlı değil)",need2nodes:"En az 2 düğüm seçin",connected:"Bağlandı",unlinked:"Bağlantı ayrıldı",need2orLine:"Tam olarak 2 düğüm veya bir çizgi seçin",need1proj:"En az 1 proje veya düğüm seçin",projLevelN:"Seviye {0} proje oluşturuldu",connDeleted:"Bağlantı silindi",nothingSel:"Hiçbir şey seçili değil",deleted:"Silindi",selectLineFirst:"Önce bir bağlantı çizgisine tıklayın",colorsReset:"Düğüm renkleri sıfırlandı",rotationOff:"Döndürme kapalı",rotationOnZero:"Döndürme çalışıyor – hız 0 %",rotationOn:"Kamera yörüngede döner, eğilir ve rastgele yaklaşır/uzaklaşır",fsUnsupported:"Tam ekran burada desteklenmiyor",fsBlocked:"Tam ekran engellendi",walkOn:"Rastgele tur – durdurmak için bir tuş veya fare kullanın",walkOff:"Walkthrough kapalı",textsAll:"Tüm metinler gösteriliyor",textsKids:"Çocuk düğüm metinleri gizli",textsOff:"Tüm metinler gizli",newNodesStyle:"Yeni düğümler bu stili kullanır",noNodesLayout:"Düzenlenecek düğüm yok",layoutDone:"Ağ seviyelere göre düzenlendi",noNodesPres:"Sunum için düğüm yok",presStart:"Sunum – ← → veya boşluk, Esc biter",presEndMsg:"Sunum bitti",pngSaved:"PNG kaydedildi",pngFail:"PNG oluşturulamadı",nothingExport:"Dışa aktarılacak bir şey yok",svgSaved:"SVG kaydedildi",csvSaved:"CSV kaydedildi",noHits:"Sonuç yok",hitOf:"Sonuç {0} / {1}",filterReset:"Filtre sıfırlandı",mmOn:"Mini harita açık",mmOff:"Mini harita kapalı",pulseSelOn:"Seçim: bağlı düğümler ve çizgiler nabız atıyor",pulseSelOff:"Bağlı nabzı kapalı",savedBrowser:"Tarayıcıya kaydedildi",tooBig:"Tarayıcı depolaması için çok büyük – lütfen “Dosyayı kaydet” kullanın",fileSaved:"Dosya kaydedildi",loaded:"Yüklendi",fileError:"Dosya okunamadı",startHint:"Menü: fareyi ekranın sol kenarına götürün",fileAdded:"{0} eklendi",projectHdr:"Proje (seviye {0})",notes:"Notlar (Markdown)",preview:"👁 Önizleme",edit:"✎ Düzenle",notesPh:"# Başlık\n**kalın**, *italik*\n- [ ] görev\n- [x] tamam",fileText:"📄 Metin dosyası",fileImg:"🖼 Görsel",fileVid:"🎬 Video",fileHtml:"🌐 HTML sayfası",enlarge:"Büyük göster",remove:"Kaldır",play:"▶ Oynat",pause:"⏸ Duraklat",restart:"⏮ Başa dön",hConnection:"Bağlantı",edgeLabelPh:"Etiket, ör. kullanır, aittir …",edgeLabelAria:"Bağlantı etiketi",arrowAria:"Ok yönü",arrowNone:"Ok yok",arrowAB:"Ok: {0} → {1}",arrowBA:"Ok: {0} → {1}",lineTypeAria:"Çizgi türü",delEdge:"✂ Bağlantıyı sil",edgeColorHelp:"Renk: yukarıdaki “Çizgi (seçili)”.",hContent:"İçerik",selNodes:"{0} düğüm seçili.",selEdges:"{0} bağlantı işaretli – rengi yukarıdan seçin.",selectSingle:"İçeriğini düzenlemek için tek bir düğüm veya çizgi seçin.",levelN:"Seviye {0}",edgeType0:"Düz",edgeType1:"Kesikli",edgeType2:"Noktalı",edgeType3:"Dalgalı",edgeType4:"Zikzak",edgeType5:"Çift",style0:"Küre",style1:"Halka",style2:"Küp",style3:"Elmas",style4:"Yıldız",style5:"Altıgen",style6:"Piramit",style7:"Gezegen",style8:"Hedef",style9:"Haç",style10:"Karo",defaultProject:"Proje ",defaultNode:"Düğüm ",searchHits:"{0} sonuç",titleAria:"Başlık",csvId:"ID",csvTitle:"Başlık",csvLevel:"Seviye",csvX:"X",csvY:"Y",csvZ:"Z",csvColor:"Renk",csvStyle:"Stil",csvGlass:"Cam",csvLinks:"Bağlantılar",csvFiles:"Dosyalar",csvOpen:"Açık_görevler",csvTotal:"Toplam_görevler",csvNotes:"Notlar",sampleProj:"Demo projesi",samplePText:"Örnek: n:n bağlantılı kişiler.\n\n- [x] Düğümlere tıkla\n- [ ] Metin, görsel ve video ekle\n- [ ] Bağlantıya etiket ver",sampleAText:"# Anna\n\n**Proje lideri**\n\n- [x] Başlangıç\n- [ ] Konsept\n- [ ] Onay",bClear:"🗑 Sahneyi temizle",bClearTitle:"Tüm düğümleri ve bağlantıları silip yeniden başla",clearConfirm:"Tüm düğümler ve bağlantılar silinsin mi? “Geri al” ile geri yükleyebilirsiniz.",clearDone:"Sahne temizlendi – yeni bir ağa hazır",clearEmpty:"Sahne zaten boş",hLevelPulse:"Düğüm seviyeleri",levelPulseAria:"Nabız için düğüm seviyesi seçin",levelPulseOff:"Seviye yok (kapalı)",levelPulseHelp:"Seçilen seviyedeki tüm düğümleri nabız gibi attırır. Liste ağdan otomatik algılanır; ilk giriş nabzı kapatır.",levelPulseOn:"Seviye {0} nabız atıyor",levelPulseOffMsg:"Seviye nabzı kapalı",lineScopeSel:"Yalnızca seçili çizgi",lineScopeAll:"Tüm çizgiler",lineTypeHelp:"Çizgi türü seçili çizgiye veya seçime bağlı olarak tüm bağlantılara uygulanır.",hConnPulse:"Bağlı nabzı",connDepthLbl:"Bağlantı derinliği",connDepthAria:"Bağlı nabzı için bağlantı seviyesi sayısı",connAllLbl:"Mevcut tüm bağlantılar (uç düğümlere kadar)",connHelp:"“✧ Bağlı”, seçili düğümlerden başlayarak belirtilen sayıda seviyedeki düğümleri ve çizgileri nabız gibi attırır (1 = yalnızca doğrudan komşular). “Tümü” ulaşılabilen tüm düğümleri uç düğümlere kadar içerir.",connDepthMsg:"Bağlı nabzı: {0} seviye",connAllOn:"Bağlı nabzı: ulaşılabilen tüm bağlantılar",langChanged:"Dil değiştirildi"},
+fa:{hBg:"پس‌زمینه",bgUp:"🖼 بارگذاری تصویر پس‌زمینه شخصی",bgDelTitle:"حذف تصویر پس‌زمینه",bgDim:"تیره‌کردن",bgHelp:"تصویر فقط در مرورگر شما ذخیره می‌شود.",bgSet:"تصویر پس‌زمینه تنظیم شد",bgOff:"تصویر پس‌زمینه حذف شد",bgBad:"این فایل تصویر نیست",bgNoSave:"تصویر برای ذخیره بزرگ است – فقط تا بارگذاری مجدد می‌ماند",nodeScope:"اعمال روی",scopeSel:"فقط انتخاب",scopeAll:"همه گره‌ها",styleAllNodes:"سبک روی همه گره‌ها اعمال شد",expBgAsk:"تصویر پس‌زمینه در خروجی گنجانده شود؟",askYes:"بله",askNo:"خیر",bgFromFile:"تصویر پس‌زمینه از فایل اعمال شد",appTitle:"شبکه مش ۳بعدی",lang:"زبان",intro:"برای انتخاب روی گره کلیک کنید. Ctrl یا Shift + کلیک چند گره را انتخاب می‌کند.",bProj:"＋ پروژه جدید (سطح ۱)",bNode:"＋ گره جدید",bConn:"⛓ اتصال",bUp:"▲ پروژه بالاتر",bCut:"✂ جدا کردن",bDel:"🗑 حذف",bLayout:"◈ مرتب‌سازی",bAll:"⌂ نمایش همه",bUndo:"↩ واگرد",bRedo:"↪ از نو",hSearch:"جستجو و فیلتر",qPh:"جستجوی عنوان، یادداشت یا نام فایل …",search:"جستجو",flt:"فیلتر",fltAll:"نمایش همه",fltProj:"فقط پروژه‌ها (سطح ۱+)",fltBase:"فقط گره‌ها (سطح ۰)",fltContent:"فقط دارای محتوا",fltFiles:"فقط دارای فایل",fltOpen:"فقط با کارهای باز",prevHit:"نتیجه قبلی",nextHit:"نتیجه بعدی",clrSearch:"پاک کردن جستجو",light:"جریان نور روی خطوط",twinkle:"درخشش ستاره‌ها",starsAll:"نمایش/پنهان کردن همه ستاره‌ها",barRetract:"جمع‌کردن دکمه‌های بالا به سمت راست",barExpand:"نمایش دکمه‌های بالا از سمت چپ",filePdf:"📕 PDF",filePpt:"📊 PowerPoint",fileDoc:"📝 Word",fileXls:"📈 Excel",openFile:"باز کردن",officeHint:"فایل آفیس برای باز شدن دانلود می‌شود.",pdfFail:"PDF باز نشد",hColors:"رنگ‌ها",lineMarked:"خط (انتخاب‌شده)",nodeWord:"گره",resetColors:"بازنشانی رنگ گره‌ها",colorsHelp:"رنگ خط فقط برای خط انتخاب‌شده اعمال می‌شود. رنگ گره برای گره‌های انتخاب‌شده است – بدون انتخاب برای همه.",hEdges:"خطوط اتصال",transparency:"شفافیت",edgeTransAria:"شفافیت خطوط اتصال",edgesHelp:"۰٪ = کاملاً مات، ۹۹٪ = تقریباً شفاف. برای همه خطوط اتصال اعمال می‌شود؛ نوع خط هنگام انتخاب خط در بخش «اتصال» انتخاب می‌شود.",hNodeLook:"ظاهر گره‌ها",glass:"شفافیت شیشه",glassAria:"شفافیت شیشه",nodeStyleAria:"سبک گره",nodeLookHelp:"شفافیت برای گره‌های انتخاب‌شده اعمال می‌شود (بدون انتخاب برای همه). برای سبک، «اعمال روی» تعیین می‌کند که فقط انتخاب یا همه گره‌ها تغییر کنند.",hRotation:"چرخش",speed:"سرعت",rotAria:"سرعت چرخش",rotHelp:"۰٪ = توقف، ۱۰۰٪ = سرعت کامل. دوربین می‌چرخد، کج می‌شود و به‌طور تصادفی نزدیک یا دور می‌شود.",hWalk:"سرعت گشت‌وگذار",walkAria:"سرعت گشت‌وگذار",walkHelp:"۰٪ = توقف، ۱۰۰٪ = سرعت کامل.",hProjects:"پروژه‌ها",noProjects:"هنوز پروژه‌ای وجود ندارد.",hSave:"ذخیره و خروجی",bSave:"💾 ذخیره در مرورگر",bExp:"⭳ ذخیره فایل",loadFile:"⭱ بارگذاری فایل",bPng:"🖼 PNG",bSvg:"✒ SVG",bCsv:"▦ CSV (فهرست گره‌ها)",hControls:"کنترل‌ها",controlsHelp:"کشیدن یا Y / X: نگاه کردن · کلیدهای جهت: چرخش دور شبکه · W A S D: حرکت · Q / E: پایین / بالا · Shift: سریع‌تر · چرخ ماوس / دو انگشت: جلو/عقب · F: تمام‌صفحه · Shift + کشیدن: انتخاب ناحیه · دوبار کلیک: پرواز به · کلیک روی خط: ویرایش خط · Ctrl+Z / Ctrl+Y: واگرد / از نو · Ctrl+F: جستجو · Esc: بستن",togTitle:"باز کردن منو",bRot:"⟳ چرخش",bRotTitle:"چرخش خودکار دور شبکه",bMM:"🗺 نقشه",bMMTitle:"نمایش/پنهان کردن نقشه کوچک",txtMode0:"Aa متن: همه",txtMode1:"Aa متن: فقط اصلی",txtMode2:"Aa متن: خاموش",bTxtTitle:"پنهان کردن تدریجی متن‌ها",bPulseSel:"✧ متصل",bPulseSelTitle:"تپش گره‌ها و خطوط تا عمق اتصال انتخاب‌شده برای انتخاب (کلیک دوباره: خاموش)",bWalk:"🚶 گشت‌وگذار",bWalkTitle:"تور تصادفی دوربین در شبکه",bPres:"🎤 ارائه",bPresTitle:"حالت ارائه با تور راهنما",fsEnter:"⛶ تمام‌صفحه",fsExit:"⛶ خروج از تمام‌صفحه",fsTitle:"تمام‌صفحه (کلید F)",hint:"منو: ماوس را به لبه راست ببرید · سطح ۱ = پروژه، سطوح بالاتر پروژه‌ها را متصل می‌کنند · نقشه پایین راست قابل کلیک است",close:"✕ بستن",presEndTip:"پایان ارائه (Esc)",level:"سطح",pPrev:"← قبلی",pNext:"بعدی →",pDone:"✓ پایان",overview:"نمای کلی",noNotes:"یادداشتی نیست.",undoNone:"چیزی برای واگرد نیست",undoDone:"واگرد شد",redoNone:"چیزی برای تکرار نیست",redoDone:"تکرار شد",projNew:"پروژه جدید (سطح ۱) ساخته شد",nodeConnected:"گره ساخته و متصل شد",nodePlain:"گره ساخته شد (هنوز متصل نیست)",need2nodes:"حداقل ۲ گره انتخاب کنید",connected:"متصل شد",unlinked:"اتصال جدا شد",need2orLine:"دقیقاً ۲ گره یا یک خط انتخاب کنید",need1proj:"حداقل ۱ پروژه یا گره انتخاب کنید",projLevelN:"پروژه سطح {0} ساخته شد",connDeleted:"اتصال حذف شد",nothingSel:"چیزی انتخاب نشده",deleted:"حذف شد",selectLineFirst:"ابتدا روی یک خط اتصال کلیک کنید",colorsReset:"رنگ گره‌ها بازنشانی شد",rotationOff:"چرخش خاموش",rotationOnZero:"چرخش در حال اجراست – سرعت ۰٪",rotationOn:"دوربین می‌چرخد، کج می‌شود و تصادفی نزدیک/دور می‌شود",fsUnsupported:"تمام‌صفحه در اینجا پشتیبانی نمی‌شود",fsBlocked:"تمام‌صفحه مسدود شد",walkOn:"تور تصادفی – برای توقف از کلید یا ماوس استفاده کنید",walkOff:"گشت‌وگذار خاموش",textsAll:"همه متن‌ها نمایش داده می‌شوند",textsKids:"متن گره‌های فرزند پنهان است",textsOff:"همه متن‌ها پنهان است",newNodesStyle:"گره‌های جدید از این سبک استفاده می‌کنند",noNodesLayout:"هنوز گرهی برای مرتب‌سازی نیست",layoutDone:"شبکه بر اساس سطوح مرتب شد",noNodesPres:"هنوز گرهی برای ارائه نیست",presStart:"ارائه – ← → یا فاصله، Esc پایان",presEndMsg:"ارائه پایان یافت",pngSaved:"PNG ذخیره شد",pngFail:"ساخت PNG ممکن نشد",nothingExport:"چیزی برای خروجی نیست",svgSaved:"SVG ذخیره شد",csvSaved:"CSV ذخیره شد",noHits:"نتیجه‌ای نیست",hitOf:"نتیجه {0} از {1}",filterReset:"فیلتر بازنشانی شد",mmOn:"نقشه کوچک روشن",mmOff:"نقشه کوچک خاموش",pulseSelOn:"انتخاب: گره‌ها و خطوط متصل می‌تپند",pulseSelOff:"تپش متصل خاموش",savedBrowser:"در مرورگر ذخیره شد",tooBig:"برای حافظه مرورگر بسیار بزرگ است – لطفاً «ذخیره فایل» را بکار ببرید",fileSaved:"فایل ذخیره شد",loaded:"بارگذاری شد",fileError:"فایل خوانده نشد",startHint:"منو: ماوس را به لبه چپ صفحه ببرید",fileAdded:"{0} افزوده شد",projectHdr:"پروژه (سطح {0})",notes:"یادداشت‌ها (Markdown)",preview:"👁 پیش‌نمایش",edit:"✎ ویرایش",notesPh:"# عنوان\n**پررنگ**، *مورب*\n- [ ] کار\n- [x] انجام شد",fileText:"📄 فایل متنی",fileImg:"🖼 تصویر",fileVid:"🎬 ویدیو",fileHtml:"🌐 صفحه HTML",enlarge:"نمایش بزرگ",remove:"حذف",play:"▶ پخش",pause:"⏸ توقف",restart:"⏮ از ابتدا",hConnection:"اتصال",edgeLabelPh:"برچسب، مثلاً استفاده می‌کند، متعلق است …",edgeLabelAria:"برچسب اتصال",arrowAria:"جهت پیکان",arrowNone:"بدون پیکان",arrowAB:"پیکان: {0} → {1}",arrowBA:"پیکان: {0} → {1}",lineTypeAria:"نوع خط",delEdge:"✂ حذف اتصال",edgeColorHelp:"رنگ: در «خط (انتخاب‌شده)» بالا.",hContent:"محتوا",selNodes:"{0} گره انتخاب شده.",selEdges:"{0} اتصال علامت‌گذاری شده – رنگ را بالا انتخاب کنید.",selectSingle:"برای ویرایش محتوا یک گره یا یک خط انتخاب کنید.",levelN:"سطح {0}",edgeType0:"یکدست",edgeType1:"خط‌چین",edgeType2:"نقطه‌چین",edgeType3:"موجی",edgeType4:"زیگزاگ",edgeType5:"دوتایی",style0:"کره",style1:"حلقه",style2:"مکعب",style3:"الماس",style4:"ستاره",style5:"شش‌ضلعی",style6:"هرم",style7:"سیاره",style8:"هدف",style9:"صلیب",style10:"کاشی",defaultProject:"پروژه ",defaultNode:"گره ",searchHits:"{0} نتیجه",titleAria:"عنوان",csvId:"شناسه",csvTitle:"عنوان",csvLevel:"سطح",csvX:"X",csvY:"Y",csvZ:"Z",csvColor:"رنگ",csvStyle:"سبک",csvGlass:"شیشه",csvLinks:"اتصالات",csvFiles:"فایل‌ها",csvOpen:"کارهای_باز",csvTotal:"کل_کارها",csvNotes:"یادداشت‌ها",sampleProj:"پروژه نمایشی",samplePText:"نمونه: مخاطبین با اتصال n:n.\n\n- [x] روی گره‌ها کلیک کنید\n- [ ] متن، تصویر و ویدیو اضافه کنید\n- [ ] به اتصال برچسب بدهید",sampleAText:"# آنا\n\n**مدیر پروژه**\n\n- [x] آغاز\n- [ ] مفهوم\n- [ ] تأیید",bClear:"🗑 پاک کردن صحنه",bClearTitle:"حذف همه گره‌ها و اتصال‌ها و شروع دوباره",clearConfirm:"همه گره‌ها و اتصال‌ها حذف شوند؟ با «واگرد» می‌توانید بازگردانید.",clearDone:"صحنه پاک شد – آماده شبکه جدید",clearEmpty:"صحنه از قبل خالی است",hLevelPulse:"سطح گره‌ها",levelPulseAria:"انتخاب سطح گره برای پالس",levelPulseOff:"بدون سطح (خاموش)",levelPulseHelp:"همه گره‌های سطح انتخاب‌شده را پالس می‌کند. فهرست به‌طور خودکار از شبکه تشخیص داده می‌شود؛ اولین گزینه پالس را خاموش می‌کند.",levelPulseOn:"سطح {0} در حال پالس است",levelPulseOffMsg:"پالس سطح خاموش",lineScopeSel:"فقط خط انتخاب‌شده",lineScopeAll:"همه خطوط",lineTypeHelp:"نوع خط برای خط انتخاب‌شده یا بسته به انتخاب برای همه اتصال‌ها اعمال می‌شود.",hConnPulse:"پالس متصل",connDepthLbl:"عمق اتصال",connDepthAria:"تعداد سطوح اتصال برای پالس متصل",connAllLbl:"همه اتصال‌های موجود (تا گره‌های پایانی)",connHelp:"«✧ متصل» گره‌ها و خطوط را از گره‌های انتخاب‌شده تا تعداد سطح تعیین‌شده پالس می‌کند (۱ = فقط همسایه‌های مستقیم). «همه» همه گره‌های قابل دسترس تا گره‌های پایانی را شامل می‌شود.",connDepthMsg:"پالس متصل: {0} سطح",connAllOn:"پالس متصل: همه اتصال‌های قابل دسترس",langChanged:"زبان تغییر کرد"}
+};
+let lang='en';
+function t(k,...a){const d=I18N[lang]||I18N.de;let s=d[k];if(s==null)s=I18N.de[k];if(s==null)s=k;return a.length?String(s).replace(/\{(\d+)\}/g,(m,i)=>a[+i]??m):s}
+
+const $=s=>document.querySelector(s),cv=$('#c'),ctx=cv.getContext('2d');
+let W,H,dpr,F;
+function resize(){dpr=Math.min(devicePixelRatio||1,3);W=innerWidth;H=innerHeight;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.style.width=W+'px';cv.style.height=H+'px';F=H/2/Math.tan(30*Math.PI/180)}
+addEventListener('resize',resize);resize();
+
+/* ---------- Daten ---------- */
+let nodes=[],edges=[],next=1,sel=new Set(),selE=new Set(),alpha=1,lightOn=true,twinkle=true,starsOn=true,defGlass=0,defStyle=0,labelMode=0;
+let query='',flt='all',hits=[],hitI=-1,mmOn=true,lineOpacity=0,pulseSelOn=false,pulseLevel=null;
+let bgData=null,bgDim=.35,styleScope='sel',lineScope='sel',connDepth=1,connAll=false;
+const EDGE_TYPES=[0,1,2,3,4,5];
+const KEY='meshnetz3d.v1',UIKEY='meshnetz3d.ui.v1',BGKEY='meshnetz3d.bg.v1';
+const byId=id=>nodes.find(n=>n.id===id);
+const COLS=['#7ee0ff','#ffd479','#ff8fd0','#9bffb0','#c6a0ff','#ff9f7a'];
+const colOf=n=>n.color||(n.level?COLS[(n.level-1)%COLS.length]:'#aebcff');
+let lineCol='#8caaff',lineHi='#d1ddff';
+const hexRGB=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16));
+const hiOf=h=>'#'+hexRGB(h).map(v=>Math.round(v+(255-v)*.6).toString(16).padStart(2,'0')).join('');
+const neonOf=h=>{const q=hexRGB(h),avg=(Math.max(...q)+Math.min(...q))/2;return '#'+q.map(v=>Math.round(Math.max(0,Math.min(255,avg+(v-avg)*1.8+20))).toString(16).padStart(2,'0')).join('')};
+function setLine(h){lineCol=h;lineHi='#'+hexRGB(h).map(v=>Math.round(v+(255-v)*.6).toString(16).padStart(2,'0')).join('')}
+const radOf=n=>n.level?15+6*(n.level-1):9;
+const hasEdge=(a,b)=>edges.some(e=>(e.a===a&&e.b===b)||(e.a===b&&e.b===a));
+function link(a,b){if(a!==b&&!hasEdge(a,b)){edges.push({a,b,ph:Math.random()*6.28,sp:.6+Math.random()*.5,label:'',arrow:0,type:0});alpha=1}}
+function rndDir(){const u=Math.random()*2-1,t=Math.random()*6.283,s=Math.sqrt(1-u*u);return[s*Math.cos(t),u,s*Math.sin(t)]}
+function addNode(parents,level,title){
+  let p=[0,0,0];
+  if(parents.length){const q=byId(parents[0]);p=[q.x,q.y,q.z]}
+  else if(nodes.length){const q=nodes[Math.floor(Math.random()*nodes.length)];p=[q.x,q.y,q.z];const d=rndDir();p=p.map((v,i)=>v+d[i]*500)}
+  const d=rndDir(),k=parents.length?150:0;
+  const n={id:next++,x:p[0]+d[0]*k,y:p[1]+d[1]*k,z:p[2]+d[2]*k,vx:0,vy:0,vz:0,level:level||0,style:defStyle,title:title||(level?t('defaultProject'):t('defaultNode'))+next,text:'',files:[]};
+  nodes.push(n);parents.forEach(id=>link(n.id,id));alpha=1;return n}
+
+/* ---------- Kamera ---------- */
+const cam={x:0,y:80,z:-520,yaw:0,pitch:-.08};
+let R,U,Fw,anim=null;
+function basis(){const sy=Math.sin(cam.yaw),cy=Math.cos(cam.yaw),sp=Math.sin(cam.pitch),cp=Math.cos(cam.pitch);
+  Fw=[sy*cp,sp,cy*cp];R=[cy,0,-sy];U=[-sy*sp,cp,-cy*sp]}
+const view=(x,y,z)=>{const dx=x-cam.x,dy=y-cam.y,dz=z-cam.z;return[dx*R[0]+dy*R[1]+dz*R[2],dx*U[0]+dy*U[1]+dz*U[2],dx*Fw[0]+dy*Fw[1]+dz*Fw[2]]};
+const scr=v=>[W/2+v[0]/v[2]*F,H/2-v[1]/v[2]*F];
+function flyTo(to,ms){rotSeg=null;const T={...to};for(const q of['yaw','pitch'])T[q]+=2*Math.PI*Math.round((cam[q]-T[q])/(2*Math.PI));anim={t:0,ms:ms||900,a:{...cam},b:T}}
+function lookDir(d){const l=Math.hypot(...d);d=d.map(v=>v/l);return{yaw:Math.atan2(d[0],d[2]),pitch:Math.asin(d[1])}}
+function flyNode(n){const d=lookDir([n.x-cam.x,n.y-cam.y,n.z-cam.z]),l=Math.hypot(n.x-cam.x,n.y-cam.y,n.z-cam.z)||1;
+  const k=Math.max(0,(l-170))/l;flyTo({x:cam.x+(n.x-cam.x)*k,y:cam.y+(n.y-cam.y)*k,z:cam.z+(n.z-cam.z)*k,yaw:d.yaw,pitch:d.pitch})}
+function showAll(){if(!nodes.length)return;rotPivot=null;const{cx,cy,cz,ext}=centerInfo();
+  flyTo({x:cx,y:cy,z:cz-fitDist(ext),yaw:0,pitch:0},1200)}
+
+/* ---------- Sterne ---------- */
+const stars=[];for(let i=0;i<2600;i++){const d=rndDir(),big=Math.random()<.02,m=Math.random();
+  stars.push({d,s:big?1.8+Math.random()*1.8:.5+m*m*1.1,ph:Math.random()*6.28,sp:.6+Math.random()*2.2,big,c:['#ffffff','#bcd4ff','#ffe9c2','#d6c4ff'][Math.floor(Math.random()*4)]})}
+
+/* ---------- Glow-Sprites ---------- */
+const sprites={};
+function glow(c){if(sprites[c])return sprites[c];const s=document.createElement('canvas');s.width=s.height=128;const g=s.getContext('2d'),r=g.createRadialGradient(64,64,0,64,64,64);
+  r.addColorStop(0,c);r.addColorStop(.25,c+'88');r.addColorStop(1,c+'00');g.fillStyle=r;g.fillRect(0,0,128,128);return sprites[c]=s}
+
+/* ---------- Physik (sanfte Anordnung) ---------- */
+function physics(){if(alpha<.02||nodes.length<2)return;alpha*=.99;
+  for(let i=0;i<nodes.length;i++){const a=nodes[i];
+    for(let j=i+1;j<nodes.length;j++){const b=nodes[j];let dx=a.x-b.x,dy=a.y-b.y,dz=a.z-b.z,d2=dx*dx+dy*dy+dz*dz+1,d=Math.sqrt(d2),f=26000/d2*alpha/d;
+      dx*=f;dy*=f;dz*=f;a.vx+=dx;a.vy+=dy;a.vz+=dz;b.vx-=dx;b.vy-=dy;b.vz-=dz}}
+  for(const e of edges){const a=byId(e.a),b=byId(e.b);if(!a||!b)continue;const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,d=Math.hypot(dx,dy,dz)||1,f=.03*(d-170)/d*alpha;
+    a.vx+=dx*f;a.vy+=dy*f;a.vz+=dz*f;b.vx-=dx*f;b.vy-=dy*f;b.vz-=dz*f}
+  for(const n of nodes){n.vx*=.8;n.vy*=.8;n.vz*=.8;n.x+=n.vx;n.y+=n.vy;n.z+=n.vz}}
+
+/* ---------- Knoten-Stile (Glas) ---------- */
+const STY=['Kugel','Ring','Würfel','Diamant','Stern','Sechseck','Pyramide','Planet','Zielscheibe','Kreuz','Kachel'];
+const mixc=(h,f)=>hexRGB(h).map(v=>Math.round(f>0?v+(255-v)*f:v*(1+f))),rg=(q,a)=>`rgba(${q[0]},${q[1]},${q[2]},${a})`;
+function drawNode(x,y,r,c,a,st){
+  const base=hexRGB(c),rim=rg(base,Math.min(1,.5+a*.5)),hi=Math.min(.6,.2+a*.4);
+  const face=(pts,f)=>{ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.closePath();ctx.fillStyle=rg(mixc(c,f),a);ctx.fill();ctx.strokeStyle=rim;ctx.lineWidth=1.2;ctx.stroke()};
+  const sphere=(cx,cy,rr)=>{const g=ctx.createRadialGradient(cx-rr*.35,cy-rr*.35,rr*.1,cx,cy,rr);g.addColorStop(0,rg([255,255,255],a));g.addColorStop(.4,rg(base,a));g.addColorStop(1,rg([26,33,80],a));
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,rr,0,6.283);ctx.fill();ctx.strokeStyle=rim;ctx.lineWidth=1.2;ctx.stroke();
+    ctx.fillStyle=`rgba(255,255,255,${hi*.8})`;ctx.beginPath();ctx.ellipse(cx-rr*.3,cy-rr*.35,rr*.28,rr*.16,-.6,0,6.283);ctx.fill()};
+  const rr=(cx,cy,w,h,d)=>{ctx.beginPath();ctx.moveTo(cx-w+d,cy-h);ctx.arcTo(cx+w,cy-h,cx+w,cy+h,d);ctx.arcTo(cx+w,cy+h,cx-w,cy+h,d);ctx.arcTo(cx-w,cy+h,cx-w,cy-h,d);ctx.arcTo(cx-w,cy-h,cx+w,cy-h,d);ctx.closePath()};
+  switch(st){
+  case 1:ctx.beginPath();ctx.arc(x,y,r,0,6.283);ctx.arc(x,y,r*.55,0,6.283,true);ctx.fillStyle=rg(base,a);ctx.fill('evenodd');ctx.strokeStyle=rim;ctx.lineWidth=1.2;ctx.stroke();break;
+  case 2:{const k=r*1.05,h=k*.87;face([[x,y-k],[x+h,y-k/2],[x,y],[x-h,y-k/2]],.35);face([[x-h,y-k/2],[x,y],[x,y+k],[x-h,y+k/2]],0);face([[x+h,y-k/2],[x,y],[x,y+k],[x+h,y+k/2]],-.35);break}
+  case 3:face([[x,y-1.3*r],[x-.85*r,y],[x,y+1.3*r]],.15);face([[x,y-1.3*r],[x+.85*r,y],[x,y+1.3*r]],-.3);break;
+  case 4:{const p=[];for(let i=0;i<10;i++){const g=-1.5708+i*.6283,q=i%2?r*.5:r*1.25;p.push([x+Math.cos(g)*q,y+Math.sin(g)*q])}face(p,0);break}
+  case 5:{const p=[],q=[];for(let i=0;i<6;i++){const g=i*1.0472-.5236;p.push([x+Math.cos(g)*r,y+Math.sin(g)*r]);q.push([x+Math.cos(g)*r*.55,y+Math.sin(g)*r*.55])}face(p,0);face(q,.4);break}
+  case 6:face([[x,y-1.25*r],[x-1.1*r,y+.7*r],[x+.1*r,y+1.1*r]],.2);face([[x,y-1.25*r],[x+.1*r,y+1.1*r],[x+1*r,y+.5*r]],-.35);break;
+  case 7:{const rw=Math.max(1,r*.13);ctx.lineWidth=rw;ctx.strokeStyle=rg(mixc(c,.4),Math.min(1,.5+a));
+    ctx.beginPath();ctx.ellipse(x,y,r*1.55,r*.45,-.35,Math.PI,6.2832);ctx.stroke();sphere(x,y,r*.72);
+    ctx.lineWidth=rw;ctx.strokeStyle=rg(mixc(c,.4),Math.min(1,.5+a));ctx.beginPath();ctx.ellipse(x,y,r*1.55,r*.45,-.35,0,Math.PI);ctx.stroke();break}
+  case 8:ctx.fillStyle=rg(base,a*.6);ctx.beginPath();ctx.arc(x,y,r,0,6.283);ctx.fill();ctx.lineWidth=Math.max(1.2,r*.16);ctx.strokeStyle=rg(base,Math.min(1,.45+a));
+    ctx.beginPath();ctx.arc(x,y,r*.92,0,6.283);ctx.stroke();ctx.beginPath();ctx.arc(x,y,r*.58,0,6.283);ctx.stroke();ctx.fillStyle=rg(mixc(c,.4),Math.min(1,.4+a));ctx.beginPath();ctx.arc(x,y,r*.26,0,6.283);ctx.fill();break;
+  case 9:{const w=r*.42,l=r*1.25,P=[[-w,-l],[w,-l],[w,-w],[l,-w],[l,w],[w,w],[w,l],[-w,l],[-w,w],[-l,w],[-l,-w],[-w,-w]];face(P.map(q=>[x+q[0],y+q[1]]),0);break}
+  case 10:{const k=r*.85;rr(x,y,k,k,k*.4);ctx.fillStyle=rg(base,a);ctx.fill();ctx.strokeStyle=rim;ctx.lineWidth=1.2;ctx.stroke();rr(x,y,k*.5,k*.5,k*.2);ctx.fillStyle=rg(mixc(c,.4),a*.9);ctx.fill();ctx.stroke();break}
+  default:sphere(x,y,r)}}
+
+/* ---------- Markdown (sicher, mit Aufgabenlisten) ---------- */
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function inl(s){let t=esc(s);
+  t=t.replace(/`([^`]+)`/g,'<code>$1</code>');
+  t=t.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');
+  t=t.replace(/(^|[^*])\*([^*]+)\*/g,'$1<em>$2</em>');
+  t=t.replace(/~~([^~]+)~~/g,'<del>$1</del>');
+  t=t.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+  return t}
+function md(src){
+  if(!src)return '<p class="s" style="margin:0">'+esc(t('noNotes'))+'</p>';
+  const lines=String(src).replace(/\r/g,'').split('\n');let out='',list=null,code=false;
+  const close=()=>{if(list){out+='</'+list+'>';list=null}};
+  for(let i=0;i<lines.length;i++){
+    const raw=lines[i];
+    if(/^\s*```/.test(raw)){if(code){out+='</code></pre>';code=false}else{close();out+='<pre class="code"><code>';code=true}continue}
+    if(code){out+=esc(raw)+'\n';continue}
+    let m;
+    if((m=raw.match(/^\s*[-*+]\s+\[([ xX])\]\s+(.*)$/))){
+      if(list!=='ul'){close();out+='<ul class="todo">';list='ul'}
+      const on=m[1].toLowerCase()==='x';
+      out+=`<li><label><input type="checkbox" data-line="${i}" ${on?'checked':''}><span class="${on?'done':''}">${inl(m[2])}</span></label></li>`;continue}
+    if((m=raw.match(/^\s*[-*+]\s+(.*)$/))){
+      if(list!=='ul'){close();out+='<ul>';list='ul'}
+      out+=`<li>${inl(m[1])}</li>`;continue}
+    if((m=raw.match(/^\s*\d+[.)]\s+(.*)$/))){
+      if(list!=='ol'){close();out+='<ol>';list='ol'}
+      out+=`<li>${inl(m[1])}</li>`;continue}
+    close();
+    if((m=raw.match(/^(#{1,6})\s+(.*)$/))){const n=Math.min(6,m[1].length+2);out+=`<h${n}>${inl(m[2])}</h${n}>`;continue}
+    if(/^\s*>\s?/.test(raw)){out+=`<blockquote>${inl(raw.replace(/^\s*>\s?/,''))}</blockquote>`;continue}
+    if(/^\s*(---|\*\*\*|___)\s*$/.test(raw)){out+='<hr>';continue}
+    if(!raw.trim()){out+='<div class="sp"></div>';continue}
+    out+=`<p>${inl(raw)}</p>`}
+  if(code)out+='</code></pre>';
+  close();return out}
+function tasksOf(t){const all=String(t||'').match(/^\s*[-*+]\s+\[[ xX]\]/gm);if(!all)return null;
+  let d=0;all.forEach(m=>{if(/\[[xX]\]/.test(m))d++});return{done:d,total:all.length}}
+function toggleTask(text,idx){const L=String(text||'').split('\n');const l=L[idx];if(!l)return text;
+  if(/\[ \]/.test(l))L[idx]=l.replace('[ ]','[x]');else if(/\[[xX]\]/.test(l))L[idx]=l.replace(/\[[xX]\]/,'[ ]');else return text;return L.join('\n')}
+function bindMd(root,getNode,after){root.querySelectorAll('input[type=checkbox][data-line]').forEach(cb=>{
+  cb.onchange=()=>{const n=getNode();if(!n)return;pushUndo();n.text=toggleTask(n.text,+cb.dataset.line);after&&after()}})}
+/* ---------- Zeichnen ---------- */
+let last=performance.now(),rect=null,keys={},mmBox=null;
+function rrect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+/* ---------- Liniengeometrie ---------- */
+function edgePts(A,B,type){
+  const dx=B[0]-A[0],dy=B[1]-A[1],L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L;
+  if(type===3||type===4){
+    const N=type===4?Math.max(8,Math.round(L/12)):Math.max(14,Math.round(L/9)),amp=Math.min(6,Math.max(2.5,L*.026)),pts=[];
+    for(let i=0;i<=N;i++){const u=i/N,w=type===3?Math.sin(u*Math.PI*4)*amp:((i%2)?amp:-amp);pts.push([A[0]+dx*u+nx*w,A[1]+dy*u+ny*w])}
+    return pts}
+  return [A,B]}
+function edgePoint(A,B,type,u){
+  const g=edgePts(A,B,type);if(g.length===2)return[A[0]+(B[0]-A[0])*u,A[1]+(B[1]-A[1])*u];
+  const f=Math.max(0,Math.min(1,u))*(g.length-1),i=Math.min(g.length-2,Math.floor(f)),k=f-i;
+  return[g[i][0]+(g[i+1][0]-g[i][0])*k,g[i][1]+(g[i+1][1]-g[i][1])*k]}
+function edgeGeom(A,B,type){
+  if(type===5){const dx=B[0]-A[0],dy=B[1]-A[1],L=Math.hypot(dx,dy)||1,nx=-dy/L*2.2,ny=dx/L*2.2;
+    return [[[A[0]+nx,A[1]+ny],[B[0]+nx,B[1]+ny]],[[A[0]-nx,A[1]-ny],[B[0]-nx,B[1]-ny]]]}
+  return [edgePts(A,B,type)]}
+function strokeGeoms(gs){for(const pts of gs){ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1]);ctx.stroke()}}
+function pulseRing(n,t,seed,col){const x=n._s[0],y=n._s[1],r=Math.max(6,n._r),hot=neonOf(col);
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  for(let k=0;k<3;k++){const u=(((t*.55+seed*.07+k/3)%1)+1)%1,rad=r*(1.35+u*3.35),a=(1-u)*.72;
+    ctx.globalAlpha=a;ctx.strokeStyle=hot;ctx.lineWidth=Math.max(1,3.2*(1-u));ctx.beginPath();ctx.arc(x,y,rad,0,6.283);ctx.stroke()}
+  ctx.restore();ctx.globalAlpha=1}
+function filtering(){return !!query.trim()||flt!=='all'}
+function nodeMatch(n){
+  const q=query.trim().toLowerCase();
+  if(q){const hay=(n.title+' '+n.text+' '+(n.files||[]).map(f=>f.name).join(' ')).toLowerCase();if(!hay.includes(q))return false}
+  switch(flt){
+    case 'proj':return n.level>0;
+    case 'base':return !n.level;
+    case 'content':return !!(String(n.text||'').trim()||(n.files||[]).length);
+    case 'files':return !!(n.files||[]).length;
+    case 'open':{const t=tasksOf(n.text);return !!t&&t.done<t.total}
+  }
+  return true}
+function updateHits(){hits=nodes.filter(nodeMatch).map(n=>n.id);hitI=-1;
+  const info=$('#qInfo');if(info)info.textContent=nodes.length&&filtering()?t('searchHits',hits.length):'–'}
+function drawMM(){
+  mmBox=null;if(!mmOn||!nodes.length||presOn)return;
+  const touch=matchMedia('(hover:none)').matches;
+  const w=Math.round(Math.min(touch?118:178,W*.28)),h=Math.round(w*.66),pad=14;
+  const x0=W-w-pad,y0=H-h-pad-(touch?0:24);
+  let minx=1e9,maxx=-1e9,minz=1e9,maxz=-1e9,cy=0;
+  nodes.forEach(n=>{minx=Math.min(minx,n.x);maxx=Math.max(maxx,n.x);minz=Math.min(minz,n.z);maxz=Math.max(maxz,n.z);cy+=n.y});
+  cy/=nodes.length;
+  const cx=(minx+maxx)/2,cz=(minz+maxz)/2,ext=Math.max(maxx-minx,maxz-minz,220)/2;
+  mmBox={x0,y0,w,h,cx,cz,ext,cy};
+  ctx.save();
+  ctx.globalAlpha=.9;ctx.fillStyle='rgba(6,10,24,.72)';ctx.strokeStyle='rgba(140,170,255,.3)';ctx.lineWidth=1;
+  rrect(x0,y0,w,h,10);ctx.fill();ctx.stroke();
+  ctx.globalAlpha=.75;
+  for(const e of edges){const a=byId(e.a),b=byId(e.b);if(!a||!b)continue;
+    const ax=x0+w/2+(a.x-cx)/ext*w/2*.86,az=y0+h/2+(a.z-cz)/ext*h/2*.86;
+    const bx=x0+w/2+(b.x-cx)/ext*w/2*.86,bz=y0+h/2+(b.z-cz)/ext*h/2*.86;
+    ctx.strokeStyle='rgba(140,170,255,.16)';ctx.beginPath();ctx.moveTo(ax,az);ctx.lineTo(bx,bz);ctx.stroke()}
+  for(const n of nodes){const px=x0+w/2+(n.x-cx)/ext*w/2*.86,pz=y0+h/2+(n.z-cz)/ext*h/2*.86;
+    ctx.fillStyle=colOf(n);ctx.globalAlpha=sel.has(n.id)?1:.82;ctx.beginPath();ctx.arc(px,pz,n.level?2.6:1.7,0,6.283);ctx.fill();
+    if(sel.has(n.id)){ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.beginPath();ctx.arc(px,pz,4.4,0,6.283);ctx.stroke()}}
+  let vx=cam.x,vz=cam.z;
+  vx=x0+w/2+(vx-cx)/ext*w/2*.86;vz=y0+h/2+(vz-cz)/ext*h/2*.86;
+  vx=Math.max(x0+5,Math.min(x0+w-5,vx));vz=Math.max(y0+5,Math.min(y0+h-5,vz));
+  const ang=Math.atan2(Fw[0],Fw[2]);
+  ctx.globalAlpha=.85;ctx.fillStyle='rgba(126,224,255,.22)';ctx.strokeStyle='rgba(126,224,255,.8)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(vx,vz);ctx.arc(vx,vz,15,ang-.45,ang+.45);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.fillStyle='#7ee0ff';ctx.beginPath();ctx.arc(vx,vz,2.2,0,6.283);ctx.fill();
+  if(rotPivot&&rotOn){
+    let px=x0+w/2+(rotPivot.x-cx)/ext*w/2*.86,pz=y0+h/2+(rotPivot.z-cz)/ext*h/2*.86;
+    px=Math.max(x0+6,Math.min(x0+w-6,px));pz=Math.max(y0+6,Math.min(y0+h-6,pz));
+    ctx.strokeStyle='rgba(255,212,121,.9)';ctx.lineWidth=1;ctx.setLineDash([3,3]);
+    ctx.beginPath();ctx.arc(px,pz,6,0,6.283);ctx.stroke();ctx.setLineDash([])}
+  ctx.globalAlpha=.65;ctx.fillStyle='#94a0c8';ctx.font='10px "Segoe UI",Arial,sans-serif';ctx.textAlign='left';ctx.fillText(t('overview'),x0+8,y0+13);
+  ctx.restore()}
+
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1e3);last=now;
+  if(anim){anim.t+=dt*1e3;let k=Math.min(1,anim.t/anim.ms);k=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;const a=anim.a,b=anim.b;
+    for(const p of['x','y','z','yaw','pitch'])cam[p]=a[p]+(b[p]-a[p])*k;if(anim.t>=anim.ms)anim=null}
+  const act=document.activeElement,typing=act&&/INPUT|TEXTAREA/.test(act.tagName)&&!['checkbox','range','color'].includes(act.type);
+  basis();
+  if(!typing){const sp=(keys.shift?700:260)*dt;let m=[0,0,0];
+    if(keys.w)m=m.map((v,i)=>v+Fw[i]);if(keys.s)m=m.map((v,i)=>v-Fw[i]);
+    if(keys.d)m=m.map((v,i)=>v+R[i]);if(keys.a)m=m.map((v,i)=>v-R[i]);
+    if(keys.e)m[1]+=1;if(keys.q)m[1]-=1;
+    if(m.some(v=>v)){anim=null;rotSeg=null;if(walkOn)setWalk(false);cam.x+=m[0]*sp;cam.y+=m[1]*sp;cam.z+=m[2]*sp}}
+  arrowLook(dt,typing);walkStep(dt);rotStep(dt);physics();basis();
+  const t=now/1e3;
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  if(starsOn)for(const s of stars){const x=s.d[0]*R[0]+s.d[2]*R[2],y=s.d[0]*U[0]+s.d[1]*U[1]+s.d[2]*U[2],z=s.d[0]*Fw[0]+s.d[1]*Fw[1]+s.d[2]*Fw[2];
+    if(z<=.02)continue;const sx=W/2+x/z*F,sy=H/2-y/z*F;if(sx<-20||sx>W+20||sy<-20||sy>H+20)continue;
+    const tw=twinkle?.55+.45*Math.sin(t*s.sp+s.ph):.8;ctx.globalAlpha=Math.min(1,.35+tw*.65);ctx.fillStyle=s.c;
+    const r=s.s*(.8+tw*.4)*Math.max(1,H/1080*.9);
+    if(s.big){ctx.drawImage(glow('#ffffff'),sx-r*5,sy-r*5,r*10,r*10);ctx.strokeStyle=s.c;ctx.lineWidth=.8;ctx.beginPath();const L=r*(3+tw*4);ctx.moveTo(sx-L,sy);ctx.lineTo(sx+L,sy);ctx.moveTo(sx,sy-L);ctx.lineTo(sx,sy+L);ctx.stroke()}
+    ctx.beginPath();ctx.arc(sx,sy,r,0,6.283);ctx.fill()}
+  ctx.globalAlpha=1;
+  const filt=filtering();
+  for(const n of nodes){const v=view(n.x,n.y,n.z);n._v=v;n._match=nodeMatch(n);n._prog=tasksOf(n.text);if(v[2]>8){n._s=scr(v);n._r=radOf(n)*F/v[2]}else n._s=null}
+  /* Linien */
+  const lineOp=1-lineOpacity,nbr=new Set(),reach=new Set();
+  if(pulseSelOn&&sel.size){
+    /* Verbindungsstufen ab den markierten Knoten (1 = nur direkt verbunden, „Alle“ = bis Endknoten) */
+    const maxD=connAll?Infinity:Math.max(1,Math.min(100,connDepth|0||1));
+    const dist=new Map();const queue=[...sel];sel.forEach(id=>{dist.set(id,0);reach.add(id)});
+    for(let qi=0;qi<queue.length;qi++){const id=queue[qi],d=dist.get(id);if(d>=maxD)continue;
+      for(const e of edges){let o;if(e.a===id)o=e.b;else if(e.b===id)o=e.a;else continue;
+        if(!dist.has(o)){dist.set(o,d+1);reach.add(o);queue.push(o)}}}
+    for(const [id,d] of dist)if(d>0)nbr.add(id);
+  }
+  for(const e of edges){e._A=null;const a=byId(e.a),b=byId(e.b);if(!a||!b)continue;let va=a._v,vb=b._v;if(va[2]<8&&vb[2]<8)continue;
+    const P=(p,q)=>{const k=(8-p[2])/(q[2]-p[2]);return[p[0]+(q[0]-p[0])*k,p[1]+(q[1]-p[1])*k,8]};
+    const ca=va[2]<8?P(va,vb):va,cb=vb[2]<8?P(vb,va):vb,A=scr(ca),B=scr(cb),dist=Math.min(va[2],vb[2]);
+    const al=Math.max(.12,Math.min(.7,1.2-dist/2500)),hot=sel.has(e.a)||sel.has(e.b);
+    const lr=hexRGB(e.color||lineCol),eSel=selE.has(e),type=e.type|0;e._A=A;e._B=B;
+    const dim=filt&&!a._match&&!b._match;
+    const baseA=Math.min(1,(hot||eSel?al+.3:al*.85)*(dim?.2:1))*lineOp;
+    const w=Math.max(.6,Math.min(2.2,380/Math.max(dist,1)))*(hot?1.4:1);
+    const dash=type===1?[9,7]:type===2?[1.5,7]:[];
+    ctx.strokeStyle=`rgba(${lr[0]},${lr[1]},${lr[2]},${baseA})`;ctx.lineWidth=w;ctx.lineCap=type===2?'round':'butt';
+    ctx.setLineDash(dash);strokeGeoms(edgeGeom(A,B,type));ctx.setLineDash([]);ctx.lineCap='butt';
+    if(pulseSelOn&&sel.size&&reach.has(e.a)&&reach.has(e.b)){
+      const pl=(Math.sin(t*3.4+e.ph)+1)/2,nc=neonOf(e.color||lineCol),nr=hexRGB(nc),gs=edgeGeom(A,B,type),pop=Math.max(.45,lineOp);
+      ctx.save();ctx.globalCompositeOperation='lighter';
+      /* Neon: breiter Farbsaum, leuchtender Kern und eine weiße Spitze */
+      ctx.strokeStyle=`rgba(${nr[0]},${nr[1]},${nr[2]},${Math.min(1,(.24+.58*pl)*pop)})`;ctx.lineWidth=w*(3.2+2.8*pl);
+      ctx.setLineDash(dash);strokeGeoms(gs);ctx.setLineDash([]);
+      ctx.strokeStyle=`rgba(${nr[0]},${nr[1]},${nr[2]},${Math.min(1,(.55+.45*pl)*pop)})`;ctx.lineWidth=w*(1.9+1.3*pl);
+      ctx.setLineDash(dash);strokeGeoms(gs);ctx.setLineDash([]);
+      ctx.strokeStyle=`rgba(255,255,255,${Math.min(1,(.24+.5*pl)*pop)})`;ctx.lineWidth=Math.max(1,w*(.8+.5*pl));
+      ctx.setLineDash(dash);strokeGeoms(gs);ctx.setLineDash([]);
+      {const mp=edgePoint(A,B,type,.5),s=Math.max(24,Math.min(78,9800/Math.max(dist,1)));
+        ctx.globalAlpha=Math.min(1,(.18+.26*pl)*pop);ctx.drawImage(glow(nc),mp[0]-s/2,mp[1]-s/2,s,s)}
+      if(lightOn){for(let k=0;k<2;k++){
+        const u=(((t*(.22+k*.035)+e.ph*.12+k*.5)%1)+1)%1,p=edgePoint(A,B,type,u),s=Math.max(16,Math.min(46,5600/Math.max(dist,1)));
+        ctx.globalAlpha=Math.min(1,(.45+.4*pl)*pop);ctx.drawImage(glow(nc),p[0]-s/2,p[1]-s/2,s,s);
+        const q=Math.max(5,s*.24);ctx.globalAlpha=Math.min(1,(.65+.3*pl)*pop);ctx.drawImage(glow('#ffffff'),p[0]-q/2,p[1]-q/2,q,q)}}
+      ctx.restore();ctx.globalAlpha=1}
+    if(eSel){ctx.strokeStyle='rgba(255,255,255,.95)';ctx.lineWidth=w+2;ctx.setLineDash([7,5]);strokeGeoms(edgeGeom(A,B,type));ctx.setLineDash([])}
+    if(!dim&&(e.label||e.arrow)){
+      const u=e.arrow===2?.38:.62;
+      if(e.arrow){const p=edgePoint(A,B,type,u),q1=edgePoint(A,B,type,Math.max(0,u-.02)),q2=edgePoint(A,B,type,Math.min(1,u+.02)),
+        ang=Math.atan2(q2[1]-q1[1],q2[0]-q1[0])+(e.arrow===2?Math.PI:0);
+        const sz=Math.max(4.5,Math.min(8,240/Math.max(dist,1)));ctx.save();ctx.translate(p[0],p[1]);ctx.rotate(ang);ctx.fillStyle=`rgba(${lr[0]},${lr[1]},${lr[2]},${Math.min(1,.95*lineOp)})`;
+        ctx.beginPath();ctx.moveTo(sz,0);ctx.lineTo(-sz*.7,sz*.6);ctx.lineTo(-sz*.7,-sz*.6);ctx.closePath();ctx.fill();ctx.restore()}
+      if(e.label){const p=edgePoint(A,B,type,.5),mx=p[0],my=p[1],fs=Math.max(10,Math.min(14,190/Math.max(dist,1)));
+        ctx.font=`${fs}px "Segoe UI",Roboto,Arial,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+        const tw=ctx.measureText(e.label).width;
+        ctx.fillStyle='rgba(4,7,18,.74)';rrect(mx-tw/2-6,my-fs*.8,tw+12,fs*1.6,5);ctx.fill();
+        ctx.fillStyle='#c9d6ff';ctx.fillText(e.label,mx,my);ctx.textBaseline='alphabetic'}}
+    if(lightOn&&va[2]>8&&vb[2]>8){const u=(Math.sin(t*e.sp+e.ph)+1)/2,p=edgePoint(A,B,type,u),s=Math.max(10,Math.min(36,5200/Math.max(dist,1)));
+      ctx.globalAlpha=Math.min(1,(dim?.12:.55)*lineOp);ctx.drawImage(glow(hiOf(e.color||lineCol)),p[0]-s/2,p[1]-s/2,s,s);ctx.globalAlpha=1}}
+  /* Knoten */
+  const vis=nodes.filter(n=>n._s).sort((a,b)=>b._v[2]-a._v[2]);
+  for(const n of vis){const [x,y]=n._s,r=Math.max(1.5,n._r),c=colOf(n),isSel=sel.has(n.id);
+    const dim=filt&&!n._match;
+    ctx.globalAlpha=Math.max(.35,Math.min(1,1.3-n._v[2]/3500))*(dim?.18:1);
+    {const ga=ctx.globalAlpha;ctx.globalAlpha=ga*.5;ctx.drawImage(glow(c),x-r*1.5,y-r*1.5,r*3,r*3);ctx.globalAlpha=ga}
+    drawNode(x,y,r,c,1-(n.glass??defGlass),n.style|0);
+    if(n.level){ctx.strokeStyle=c;ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(x,y,r*1.35,0,6.283);ctx.stroke()}
+    if(filt&&n._match&&query.trim()){const pr=r*1.75+6+Math.sin(t*3)*2;ctx.strokeStyle='rgba(255,212,121,.9)';ctx.lineWidth=1.6;ctx.setLineDash([3,4]);ctx.beginPath();ctx.arc(x,y,pr,0,6.283);ctx.stroke();ctx.setLineDash([])}
+    if(isSel){ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.setLineDash([5,4]);ctx.beginPath();ctx.arc(x,y,r*1.75+2,0,6.283);ctx.stroke();ctx.setLineDash([])}
+    if(r>4&&(labelMode===0||(labelMode===1&&n.level>0))){const fs=Math.max(11,Math.min(20,r*.8+9));ctx.font=`${fs}px "Segoe UI",Roboto,Arial,sans-serif`;ctx.textAlign='center';ctx.fillStyle='#e6ecff';
+      ctx.shadowColor='#000';ctx.shadowBlur=6;let tx=n.title;if(n.level)tx='L'+n.level+' · '+tx;if(n.files.length||n.text)tx+=' ●';ctx.fillText(tx,x,y+r*1.9+fs);ctx.shadowBlur=0;
+      const pr=n._prog;if(pr&&pr.total){const bw=Math.max(26,Math.min(78,r*2.4)),bh=3,bx=x-bw/2,by=y+r*1.9+fs+5;
+        ctx.fillStyle='rgba(255,255,255,.16)';rrect(bx,by,bw,bh,2);ctx.fill();ctx.fillStyle=pr.done===pr.total?'#9bffb0':'#7ee0ff';rrect(bx,by,bw*pr.done/pr.total,bh,2);ctx.fill()}}
+    ctx.globalAlpha=1}
+  /* Impulse / pulsierende Ausstrahlung */
+  if(pulseLevel!==null||(pulseSelOn&&nbr.size)){
+    for(const n of vis){if(filt&&!n._match)continue;
+      if(pulseLevel!==null&&(n.level|0)===pulseLevel)pulseRing(n,t,n.id+71,colOf(n));
+      if(pulseSelOn&&nbr.has(n.id))pulseRing(n,t,n.id+31,'#ffd479')}}
+  if(rect){ctx.strokeStyle='#7ee0ff';ctx.fillStyle='rgba(126,224,255,.1)';ctx.lineWidth=1.5;ctx.setLineDash([6,4]);
+    ctx.fillRect(rect.x0,rect.y0,rect.x1-rect.x0,rect.y1-rect.y0);ctx.strokeRect(rect.x0,rect.y0,rect.x1-rect.x0,rect.y1-rect.y0);ctx.setLineDash([])}
+  drawMM();
+  requestAnimationFrame(frame)}
+
+/* ---------- Maus & Touch ---------- */
+let drag=null,touchMode=false,ptrs=new Map(),pinch=null,suppress=false;
+function hitEdge(mx,my,pad){let best=null,bd=9+(pad||0);for(const e of edges){if(!e._A)continue;const[ax,ay]=e._A,[bx,by]=e._B,dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy||1;let u=((mx-ax)*dx+(my-ay)*dy)/l;u=Math.max(0,Math.min(1,u));const d=Math.hypot(ax+dx*u-mx,ay+dy*u-my);if(d<bd){bd=d;best=e}}return best}
+function hit(mx,my,pad){let best=null;for(const n of nodes){if(!n._s)continue;const d=Math.hypot(n._s[0]-mx,n._s[1]-my);if(d<=Math.max(10,n._r*1.4)+(pad||0)&&(!best||n._v[2]<best._v[2]))best=n}return best}
+function mmJump(mx,my){
+  if(!mmBox)return false;
+  const{x0,y0,w,h,cx,cz,ext,cy}=mmBox;
+  if(mx<x0||mx>x0+w||my<y0||my>y0+h)return false;
+  const wx=cx+(mx-(x0+w/2))/(w/2*.86)*ext,wz=cz+(my-(y0+h/2))/(h/2*.86)*ext;
+  let best=null,bd=16;
+  nodes.forEach(n=>{const px=x0+w/2+(n.x-cx)/ext*w/2*.86,pz=y0+h/2+(n.z-cz)/ext*h/2*.86;const d=Math.hypot(px-mx,pz-my);if(d<bd){bd=d;best=n}});
+  if(best){sel=new Set([best.id]);selE=new Set();renderEd();flyNode(best);
+    if(rotOn)setRotPivot(best,170)}
+  else if(rotOn){
+    /* Rotate aktiv: um den gewählten Ort weiterkreisen statt zur Netzmitte zurückzuspringen */
+    const P={x:wx,y:cy,z:wz};
+    const r=Math.max(170,Math.min(420,ext*.55));
+    let o=[cam.x-P.x,cam.y-P.y,cam.z-P.z],l=Math.hypot(...o);if(l<1){o=[0,.3,-1];l=Math.hypot(...o)}
+    const T=[P.x+o[0]/l*r,P.y+o[1]/l*r,P.z+o[2]/l*r],ld=lookDir([P.x-T[0],P.y-T[1],P.z-T[2]]);
+    setRotPivot(P,r);flyTo({x:T[0],y:T[1],z:T[2],yaw:ld.yaw,pitch:ld.pitch},800);
+  }
+  else flyTo({x:wx,y:cy+ext*.35,z:wz,yaw:cam.yaw,pitch:cam.pitch},800);
+  return true}
+cv.addEventListener('pointerdown',e=>{
+  touchMode=e.pointerType==='touch';
+  if(mmJump(e.clientX,e.clientY))return;
+  cv.setPointerCapture(e.pointerId);
+  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptrs.size===2){const a=[...ptrs.values()];pinch={d:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),cx:(a[0].x+a[1].x)/2,cy:(a[0].y+a[1].y)/2};
+    drag=null;suppress=true;anim=null;if(walkOn)setWalk(false);return}
+  drag={x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,rect:e.shiftKey,moved:0,multi:e.shiftKey||e.ctrlKey||e.metaKey};anim=null});
+cv.addEventListener('pointermove',e=>{
+  if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&ptrs.size>=2){const a=[...ptrs.values()],d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),cx=(a[0].x+a[1].x)/2,cy=(a[0].y+a[1].y)/2;
+    const dx=cx-pinch.cx,dy=cy-pinch.cy;
+    if(pinch.d>2&&d>2){basis();const s=(d-pinch.d)*1.6;cam.x+=Fw[0]*s;cam.y+=Fw[1]*s;cam.z+=Fw[2]*s}
+    cam.yaw+=dx*.004;cam.pitch-=dy*.004;
+    pinch={d,cx,cy};return}
+  if(!drag)return;drag.moved+=Math.abs(e.clientX-drag.lx)+Math.abs(e.clientY-drag.ly);
+  if(drag.rect){if(drag.moved>6)rect={x0:Math.min(drag.x,e.clientX),y0:Math.min(drag.y,e.clientY),x1:Math.max(drag.x,e.clientX),y1:Math.max(drag.y,e.clientY)}}
+  else{if(walkOn&&drag.moved>8)setWalk(false);cam.yaw+=(e.clientX-drag.lx)*.0035*(Math.cos(cam.pitch)<0?-1:1);cam.pitch-=(e.clientY-drag.ly)*.0035}
+  drag.lx=e.clientX;drag.ly=e.clientY});
+function endPointer(e){ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;
+  if(suppress){suppress=false;drag=null;return}
+  if(!drag)return;const d=drag;drag=null;
+  if(rect){const r=rect;rect=null;if(r.x1-r.x0>12&&r.y1-r.y0>12)zoomRect(r);return}
+  if(d.moved<5){const pad=touchMode?12:0,n=hit(e.clientX,e.clientY,pad),ed=n?null:hitEdge(e.clientX,e.clientY,pad);
+    if(n){if(d.multi){sel.has(n.id)?sel.delete(n.id):sel.add(n.id)}else{sel=new Set([n.id]);selE=new Set()}}
+    else if(ed){if(d.multi){selE.has(ed)?selE.delete(ed):selE.add(ed)}else{selE=new Set([ed]);sel=new Set()}}
+    else if(!d.multi){sel=new Set();selE=new Set()}
+    renderEd()}}
+cv.addEventListener('pointerup',endPointer);cv.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;suppress=false;drag=null});
+cv.addEventListener('dblclick',e=>{const n=hit(e.clientX,e.clientY,touchMode?10:0);if(n){sel=new Set([n.id]);renderEd();flyNode(n)}});
+cv.addEventListener('wheel',e=>{e.preventDefault();anim=null;rotSeg=null;if(walkOn)setWalk(false);basis();const s=-e.deltaY*.6;cam.x+=Fw[0]*s;cam.y+=Fw[1]*s;cam.z+=Fw[2]*s},{passive:false});
+function zoomRect(r){basis();const cx=(r.x0+r.x1)/2,cy=(r.y0+r.y1)/2,dx=(cx-W/2)/F,dy=-(cy-H/2)/F;
+  const ray=[Fw[0]+R[0]*dx+U[0]*dy,Fw[1]+R[1]*dx+U[1]*dy,Fw[2]+R[2]*dx+U[2]*dy],l=Math.hypot(...ray),rn=ray.map(v=>v/l);
+  const inside=nodes.filter(n=>n._s&&n._s[0]>=r.x0&&n._s[0]<=r.x1&&n._s[1]>=r.y0&&n._s[1]<=r.y1);
+  let D=inside.length?inside.reduce((s,n)=>s+n._v[2],0)/inside.length:450;
+  const k=Math.max(.06,Math.min(1,Math.max((r.x1-r.x0)/W,(r.y1-r.y0)/H))),T=[cam.x+rn[0]*D,cam.y+rn[1]*D,cam.z+rn[2]*D],ld=lookDir(rn);
+  flyTo({x:T[0]-rn[0]*D*k,y:T[1]-rn[1]*D*k,z:T[2]-rn[2]*D*k,yaw:ld.yaw,pitch:ld.pitch},900)}
+addEventListener('keydown',e=>{if(presOn)return;const k=e.key.toLowerCase();if(k==='shift')keys.shift=true;if('wasdqeyx'.includes(k)&&k.length===1&&!e.ctrlKey&&!e.metaKey)keys[k]=true;if(k.startsWith('arrow')&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){keys[k]=true;e.preventDefault()}});
+addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='shift')keys.shift=false;keys[k]=false});
+addEventListener('blur',()=>keys={});
+/* ---------- Meldungen & Verlauf ---------- */
+const msgEl=$('#msg');let mt;
+function msg(t){msgEl.textContent=t;msgEl.style.opacity=1;clearTimeout(mt);mt=setTimeout(()=>msgEl.style.opacity=0,2800)}
+const sid=()=>[...sel];
+const hist={u:[],r:[]};let editPre=null;
+function stateSnap(){return JSON.stringify({v:2,next,lc:lineCol,nodes:nodes.map(({id,x,y,z,level,title,text,files,color,glass,style})=>({id,x,y,z,level,title,text,files,color,glass,style})),edges:edges.map(e=>[e.a,e.b,e.color||null,e.label||'',e.arrow||0,e.type||0])})}
+function histBtns(){const u=$('#bUndo'),r=$('#bRedo');if(u)u.disabled=!hist.u.length;if(r)r.disabled=!hist.r.length}
+function pushUndo(){try{hist.u.push(stateSnap());if(hist.u.length>30)hist.u.shift();hist.r.length=0;histBtns()}catch(e){}}
+function beginEdit(){if(editPre===null){try{editPre=stateSnap()}catch(e){}}}
+function endEdit(){if(editPre===null)return;try{const now=stateSnap();if(now!==editPre){hist.u.push(editPre);if(hist.u.length>30)hist.u.shift();hist.r.length=0;histBtns()}}catch(e){}editPre=null}
+function bindEdit(el){if(!el)return;el.addEventListener('pointerdown',beginEdit);el.addEventListener('focus',beginEdit);el.addEventListener('change',endEdit);el.addEventListener('blur',endEdit)}
+function applyState(o){
+  nodes=(o.nodes||[]).map(n=>({vx:0,vy:0,vz:0,files:[],text:'',...n}));
+  edges=[];
+  (o.edges||[]).forEach(it=>{let a,b,c,lb,ar,tp;
+    if(Array.isArray(it)){[a,b,c,lb,ar,tp]=it}else{a=it.a;b=it.b;c=it.color;lb=it.label;ar=it.arrow;tp=it.type}
+    if(a==null||b==null||a===b||hasEdge(a,b))return;
+    edges.push({a,b,ph:Math.random()*6.28,sp:.6+Math.random()*.5,color:c||null,label:lb||'',arrow:ar|0,type:tp|0})});
+  next=o.next||Math.max(0,...nodes.map(n=>n.id))+1;
+  rotPivot=null;rotSeg=null;rotSeen=[];rotTargets=[];rotDeepSeen=[];
+  if(o.lc){setLine(o.lc);$('#cL').value=o.lc}
+  sel=new Set([...sel].filter(id=>byId(id)));selE=new Set();alpha=0;updateHits();renderEd();histBtns()}
+function undo(){if(!hist.u.length)return msg(t('undoNone'));hist.r.push(stateSnap());applyState(JSON.parse(hist.u.pop()));msg(t('undoDone'))}
+function redo(){if(!hist.r.length)return msg(t('redoNone'));hist.u.push(stateSnap());applyState(JSON.parse(hist.r.pop()));msg(t('redoDone'))}
+
+/* ---------- Aktionen ---------- */
+$('#bProj').onclick=()=>{pushUndo();const n=addNode([],1,t('defaultProject')+next);sel=new Set([n.id]);flyNode(n);renderEd();msg(t('projNew'))};
+$('#bNode').onclick=()=>{pushUndo();const p=sid();const n=addNode(p,0);sel=new Set([n.id]);renderEd();msg(t(p.length?'nodeConnected':'nodePlain'))};
+$('#bConn').onclick=()=>{const s=sid();if(s.length<2)return msg(t('need2nodes'));pushUndo();s.slice(1).forEach(id=>link(s[0],id));msg(t('connected'))};
+$('#bCut').onclick=()=>{if(selE.size){pushUndo();edges=edges.filter(e=>!selE.has(e));selE=new Set();renderEd();return msg(t('unlinked'))}const s=sid();if(s.length!==2)return msg(t('need2orLine'));pushUndo();edges=edges.filter(e=>!((e.a===s[0]&&e.b===s[1])||(e.a===s[1]&&e.b===s[0])));renderEd();msg(t('unlinked'))};
+$('#bUp').onclick=()=>{const s=sid().map(byId);if(s.length<1)return msg(t('need1proj'));pushUndo();
+  const lv=Math.max(0,...s.map(n=>n.level))+1;const n=addNode(sid(),lv,t('defaultProject')+next);n.x=s.reduce((a,m)=>a+m.x,0)/s.length;n.y=s.reduce((a,m)=>a+m.y,0)/s.length+120;n.z=s.reduce((a,m)=>a+m.z,0)/s.length;
+  sel=new Set([n.id]);renderEd();msg(t('projLevelN',lv))};
+$('#bDel').onclick=()=>{if(!sel.size&&selE.size){pushUndo();edges=edges.filter(e=>!selE.has(e));selE=new Set();return msg(t('connDeleted'))}if(!sel.size)return msg(t('nothingSel'));
+  pushUndo();const ids=sel;nodes=nodes.filter(n=>!ids.has(n.id));edges=edges.filter(e=>!ids.has(e.a)&&!ids.has(e.b));sel=new Set();selE=new Set([...selE].filter(e=>edges.includes(e)));renderEd();msg(t('deleted'))};
+$('#bAll').onclick=showAll;
+/* Gesamte Szene leeren: alle Knoten und Verbindungen entfernen, Undo bleibt möglich. */
+$('#bClear').onclick=async()=>{
+  if(!nodes.length&&!edges.length)return msg(t('clearEmpty'));
+  if(!await askUser(t('clearConfirm')))return;
+  pushUndo();
+  nodes=[];edges=[];next=1;sel=new Set();selE=new Set();
+  pulseSelOn=false;pulseLevel=null;
+  ['bPulseSel'].forEach(id=>$('#'+id).classList.remove('on'));
+  rotPivot=null;rotSeg=null;rotSeen=[];rotTargets=[];rotDeepSeen=[];anim=null;
+  if(rotOn){rotOn=false;$('#bRot').classList.remove('on')}
+  if(walkOn)setWalk(false);
+  cam.x=0;cam.y=80;cam.z=-520;cam.yaw=0;cam.pitch=-.08;
+  query='';flt='all';hits=[];hitI=-1;$('#q').value='';$('#flt').value='all';
+  alpha=0;updateHits();renderEd();histBtns();msg(t('clearDone'));
+};
+$('#bUndo').onclick=undo;$('#bRedo').onclick=redo;
+$('#light').onchange=e=>{lightOn=e.target.checked;saveUI()};
+$('#twk').onchange=e=>{twinkle=e.target.checked;saveUI()};
+$('#starOn').onchange=e=>{starsOn=e.target.checked;saveUI()};
+$('#tog').onclick=()=>$('#panel').classList.toggle('hide');
+/* Obere Leiste gestaffelt nach rechts aus- und von links wieder einblenden */
+let barHidden=false;
+const barBtns=[...document.querySelectorAll('#bar button')].filter(b=>b.id!=='bBarAnim');
+function animateBar(hide){
+  barHidden=hide;
+  if(hide){
+    barBtns.forEach((b,i)=>{b.style.transitionDelay=((barBtns.length-1-i)*45)+'ms';b.tabIndex=-1;b.setAttribute('aria-hidden','true');b.classList.remove('bi');b.classList.add('bo')});
+  }else{
+    barBtns.forEach(b=>{b.style.transition='none';b.removeAttribute('tabindex');b.removeAttribute('aria-hidden');b.classList.remove('bo');b.classList.add('bi')});
+    void document.body.offsetWidth;
+    barBtns.forEach((b,i)=>{b.style.transition='';b.style.transitionDelay=(i*55)+'ms';
+      requestAnimationFrame(()=>requestAnimationFrame(()=>b.classList.remove('bi')))});
+  }
+  const btn=$('#bBarAnim');btn.textContent=hide?'⇤':'⇥';btn.title=t(hide?'barExpand':'barRetract');btn.setAttribute('aria-pressed',String(hide));
+}
+$('#bBarAnim').onclick=()=>animateBar(!barHidden);
+
+/* ---------- Projektliste / Editor ---------- */
+function renderProjects(){const list=$('#pl');list.innerHTML='';const pr=nodes.filter(n=>n.level).sort((a,b)=>b.level-a.level);
+  pr.forEach(n=>{const b=document.createElement('button');b.className='pj';b.innerHTML=`<span>${esc(n.title)}</span><i>${esc(t('levelN',n.level))}</i>`;b.onclick=()=>{sel=new Set([n.id]);renderEd();flyNode(n)};list.appendChild(b)});
+  if(!pr.length)list.innerHTML='<p class="s">'+esc(t('noProjects'))+'</p>'}
+/* Erkennt alle vorhandenen Knoten-Level automatisch und hält die Auswahlliste aktuell. */
+let levelSig='';
+function levelPulseOptions(){
+  const el=$('#lvPulse');if(!el)return;
+  const levels=[...new Set(nodes.map(n=>n.level|0))].sort((a,b)=>a-b);
+  const counts=levels.map(l=>nodes.filter(n=>(n.level|0)===l).length);
+  const sig=lang+'|'+levels.map((l,i)=>l+':'+counts[i]).join(',');
+  if(sig!==levelSig){levelSig=sig;
+    el.innerHTML=`<option value="">${esc(t('levelPulseOff'))}</option>`+
+      levels.map((l,i)=>`<option value="${l}">${esc(t('levelN',l))} (${counts[i]})</option>`).join('')}
+  if(pulseLevel!==null&&!levels.includes(pulseLevel))pulseLevel=null;
+  el.value=pulseLevel===null?'':String(pulseLevel);
+  el.classList.toggle('on',pulseLevel!==null);
+}
+function renderEd(){
+  levelPulseOptions();
+  if(selE.size===1){const e=[...selE][0];$('#cL').value=e.color||lineCol}
+  if(sel.size!==1)$('#nst').value=defStyle;
+  const box=$('#ed');
+  renderProjects();
+  if(sel.size===1){const n=byId([...sel][0]);if(!n)return;
+    $('#cN').value=colOf(n);$('#nst').value=n.style|0;{const g=Math.round((n.glass??defGlass)*100);$('#gl').value=g;$('#glv').textContent=g+' %'}
+    box.innerHTML=`<h2>${esc(n.level?t('projectHdr',n.level):t('nodeWord'))}</h2>
+    <input type="text" id="eT" value="${esc(n.title)}" aria-label="${esc(t('titleAria'))}">
+    <div class="row" style="justify-content:space-between"><span class="s" style="margin:0">${esc(t('notes'))}</span><button id="ePrev" class="mini">${esc(t('preview'))}</button></div>
+    <textarea id="eX" placeholder="${esc(t('notesPh')).replace(/\n/g,'&#10;')}" style="margin-top:6px">${esc(n.text)}</textarea>
+    <div id="eMd" class="md" style="display:none"></div>
+    <div><label class="fl">${esc(t('fileText'))}<input type="file" id="fT" accept=".txt,.md,.csv,text/plain"></label><label class="fl">${esc(t('fileImg'))}<input type="file" id="fI" accept="image/*"></label><label class="fl">${esc(t('fileVid'))}<input type="file" id="fV" accept="video/*"></label><label class="fl">${esc(t('fileHtml'))}<input type="file" id="fH" accept=".html,.htm,text/html"></label><label class="fl">${esc(t('filePdf'))}<input type="file" id="fP" accept=".pdf,application/pdf"></label><label class="fl">${esc(t('fileDoc'))}<input type="file" id="fD" accept=".doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></label><label class="fl">${esc(t('filePpt'))}<input type="file" id="fPp" accept=".ppt,.pptx,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation"></label><label class="fl">${esc(t('fileXls'))}<input type="file" id="fX" accept=".xls,.xlsx,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label></div><div id="fl"></div>`;
+    const eT=$('#eT'),eX=$('#eX'),eMd=$('#eMd');let prev=false;
+    eT.oninput=e=>{n.title=e.target.value;renderProjects()};
+    eX.oninput=e=>{n.text=e.target.value};
+    bindEdit(eT);bindEdit(eX);
+    const refresh=()=>{eX.value=n.text;eMd.innerHTML=md(n.text);bindMd(eMd,()=>n,refresh)};
+    $('#ePrev').onclick=()=>{prev=!prev;eX.style.display=prev?'none':'';eMd.style.display=prev?'block':'none';$('#ePrev').textContent=prev?t('edit'):t('preview');if(prev)refresh()};
+    const add=(inp,kind)=>inp.onchange=()=>{const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{pushUndo();n.files.push({kind,name:f.name,data:r.result});renderFiles(n);msg(t('fileAdded',f.name))};kind==='txt'||kind==='html'?r.readAsText(f):r.readAsDataURL(f);inp.value=''};
+    add($('#fT'),'txt');add($('#fI'),'img');add($('#fV'),'vid');add($('#fH'),'html');add($('#fP'),'pdf');add($('#fD'),'doc');add($('#fPp'),'ppt');add($('#fX'),'xls');renderFiles(n);
+    return}
+  if(selE.size===1){const e=[...selE][0],a=byId(e.a),b=byId(e.b);
+    box.innerHTML=`<h2>${esc(t('hConnection'))}</h2>
+    <p class="s">${esc(a?a.title:'?')} ${e.arrow===2?'←':'—'} ${esc(b?b.title:'?')}</p>
+    <input type="text" id="eLb" placeholder="${esc(t('edgeLabelPh'))}" value="${esc(e.label||'')}" aria-label="${esc(t('edgeLabelAria'))}">
+    <select id="eAr" aria-label="${esc(t('arrowAria'))}"><option value="0">${esc(t('arrowNone'))}</option><option value="1">${esc(t('arrowAB',a?a.title:'A',b?b.title:'B'))}</option><option value="2">${esc(t('arrowBA',b?b.title:'B',a?a.title:'A'))}</option></select>
+    <select id="eSt" aria-label="${esc(t('lineTypeAria'))}">${EDGE_TYPES.map((_,i)=>`<option value="${i}">${esc(t('edgeType'+i))}</option>`).join('')}</select>
+    <label class="sw" style="justify-content:space-between"><span>${esc(t('nodeScope'))}</span><select id="eStScope" style="margin:0;flex:1" aria-label="${esc(t('nodeScope'))}"><option value="sel">${esc(t('lineScopeSel'))}</option><option value="all">${esc(t('lineScopeAll'))}</option></select></label>
+    <p class="s">${esc(t('lineTypeHelp'))}</p>
+    <button id="eCut2" style="margin-top:8px;width:100%">${esc(t('delEdge'))}</button>
+    <p class="s">${esc(t('edgeColorHelp'))}</p>`;
+    const lb=$('#eLb'),ar=$('#eAr'),st=$('#eSt'),stScope=$('#eStScope');lb.value=e.label||'';ar.value=String(e.arrow|0);st.value=String(e.type|0);stScope.value=lineScope;
+    lb.oninput=ev=>{e.label=ev.target.value};
+    ar.onchange=ev=>{e.arrow=+ev.target.value};
+    stScope.onchange=ev=>{lineScope=ev.target.value;saveUI();ev.target.blur()};
+    st.onchange=ev=>{const tp=+ev.target.value;(lineScope==='all'?edges:[e]).forEach(x=>x.type=tp)};
+    bindEdit(lb);bindEdit(ar);bindEdit(st);
+    $('#eCut2').onclick=()=>{pushUndo();edges=edges.filter(x=>x!==e);selE=new Set();renderEd();msg(t('connDeleted'))};
+    return}
+  box.innerHTML=`<h2>${esc(t('hContent'))}</h2><p class="s">${esc(sel.size?t('selNodes',sel.size):(selE.size?t('selEdges',selE.size):t('selectSingle')))}</p>`;
+}
+const FILE_ICON={txt:'📄',img:'🖼',vid:'🎬',html:'🌐',pdf:'📕',doc:'📘',ppt:'📙',xls:'📗'};
+function renderFiles(n){const c=$('#fl');if(!c)return;c.innerHTML='';
+  n.files.forEach((f,i)=>{const d=document.createElement('div');d.className='it';
+    const office=f.kind==='doc'||f.kind==='ppt'||f.kind==='xls',canView=f.kind==='html'||f.kind==='img'||f.kind==='pdf';
+    d.innerHTML=`<b><span>${FILE_ICON[f.kind]||'📄'} ${esc(f.name)}</span><span>${canView||office?`<button class="bg" title="${esc(t(canView?'openFile':'officeHint'))}">${canView?'⤢':'⤓'}</button>`:''}<button class="bx" title="${esc(t('remove'))}">✕</button></span></b>`+
+    (f.kind==='img'?`<img src="${f.data}" alt="">`:f.kind==='vid'?`<video src="${f.data}" controls></video><div class="vc"><button data-a="p">${esc(t('play'))}</button><button data-a="u">${esc(t('pause'))}</button><button data-a="r">${esc(t('restart'))}</button></div>`:f.kind==='html'?'<iframe class="hf" sandbox="allow-scripts"></iframe>':f.kind==='txt'?`<pre>${esc(f.data.slice(0,4000))}</pre>`:'');
+    const fr=d.querySelector('iframe');if(fr)fr.srcdoc=f.data;
+    d.querySelector('.bx').onclick=()=>{pushUndo();n.files.splice(i,1);renderFiles(n)};
+    const g=d.querySelector('.bg');if(g)g.onclick=()=>office?downloadFile(f):openViewer(f);
+    const v=d.querySelector('video');if(v)d.querySelectorAll('.vc button').forEach(bt=>bt.onclick=()=>{const k=bt.dataset.a;if(k==='p')v.play();else if(k==='u')v.pause();else v.currentTime=0});
+    c.appendChild(d)})}
+let viewerUrl=null;
+function dataUrlBlob(d){const m=/^data:([^;,]+)?(;base64)?,([\s\S]*)$/.exec(d)||[];const mime=m[1]||'application/octet-stream';let bytes;
+  if(m[2]){const bin=atob(m[3]||''),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);bytes=u}
+  else bytes=new TextEncoder().encode(decodeURIComponent(m[3]||''));
+  return new Blob([bytes],{type:mime})}
+function downloadFile(f){try{const u=dataUrlBlob(f.data),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);msg(t('officeHint'))}catch(e){msg(t('fileError'))}}
+function openViewer(f){const vb=$('#vb');vb.innerHTML='';
+  if(f.kind==='html'){const fr=document.createElement('iframe');fr.sandbox='allow-scripts';fr.srcdoc=f.data;vb.appendChild(fr)}
+  else if(f.kind==='pdf'){try{viewerUrl=URL.createObjectURL(dataUrlBlob(f.data));const fr=document.createElement('iframe');fr.src=viewerUrl;vb.appendChild(fr)}catch(e){msg(t('pdfFail'));return}}
+  else{const im=document.createElement('img');im.src=f.data;vb.appendChild(im)}
+  $('#vw').classList.add('on')}
+function closeViewer(){$('#vw').classList.remove('on');$('#vb').innerHTML='';if(viewerUrl){URL.revokeObjectURL(viewerUrl);viewerUrl=null}}
+$('#vx').onclick=closeViewer;$('#vw').onclick=e=>{if(e.target.id==='vw')closeViewer()};
+
+/* ---------- Farben, Rotation, Vollbild ---------- */
+$('#cL').oninput=e=>{if(!selE.size)return msg(t('selectLineFirst'));selE.forEach(l=>l.color=e.target.value)};
+$('#cN').oninput=e=>{(sel.size?sid().map(byId):nodes).forEach(n=>n.color=e.target.value)};
+$('#cNr').onclick=()=>{pushUndo();(sel.size?sid().map(byId):nodes).forEach(n=>delete n.color);renderEd();msg(t('colorsReset'))};
+['cL','cN'].forEach(id=>bindEdit($('#'+id)));
+let rotOn=false,rotK=.8;
+let rotSeg=null,rotSeen=[],rotTargets=[],rotSeenT=0,rotDiveIn=2+Math.floor(Math.random()*2),rotDeepSeen=[];
+/* Gesetzt, wenn in der Map ein Ort gewählt wurde: die Rotation kreist dann um diesen Punkt */
+let rotPivot=null;
+function setRotPivot(p,r){
+  rotPivot={x:p.x,y:p.y,z:p.z,r:Math.max(140,Math.min(420,r||170))};
+  rotSeg=null;rotSeen=[];rotTargets=[];rotSeenT=0;rotDeepSeen=[];
+}
+const rotSign=()=>Math.random()<.5?-1:1;
+const rotLimits=ext=>{const near=Math.max(120,Math.min(760,ext*1.12));return{rmin:near*.95,rmax:near*1.12}};
+/* „Alles zeigen“ darf weiter herauszoomen als die Rotation, damit das ganze Netz sichtbar wird */
+const fitDist=ext=>ext*2+80;
+function centerInfo(){if(!nodes.length)return{cx:0,cy:0,cz:0,ext:100};
+  let mnx=Infinity,mny=Infinity,mnz=Infinity,mxx=-Infinity,mxy=-Infinity,mxz=-Infinity;
+  nodes.forEach(n=>{if(n.x<mnx)mnx=n.x;if(n.y<mny)mny=n.y;if(n.z<mnz)mnz=n.z;if(n.x>mxx)mxx=n.x;if(n.y>mxy)mxy=n.y;if(n.z>mxz)mxz=n.z});
+  const cx=(mnx+mxx)/2,cy=(mny+mxy)/2,cz=(mnz+mxz)/2;
+  let ext=100;nodes.forEach(n=>ext=Math.max(ext,Math.hypot(n.x-cx,n.y-cy,n.z-cz)));return{cx,cy,cz,ext}}
+/* Position im Kugelkoordinatensystem um die Netzmitte */
+function rotPos(p,cx,cy,cz){return{x:cx+p.r*Math.sin(p.az)*Math.cos(p.el),y:cy+p.r*Math.sin(p.el),z:cz+p.r*Math.cos(p.az)*Math.cos(p.el)}}
+function rotPose(cx,cy,cz){const ox=cam.x-cx,oy=cam.y-cy,oz=cam.z-cz,r=Math.max(1,Math.hypot(ox,oy,oz));
+  return{az:Math.atan2(ox,oz),el:Math.asin(Math.max(-1,Math.min(1,oy/r))),r}}
+/* Zufälliges Ziel: meist außen kreisen, dazwischen auch mal tief ins Zentrum tauchen.
+   Aus mehreren Kandidaten wird derjenige gewählt, der am weitesten von den zuletzt
+   besuchten Kamerapositionen entfernt liegt – so wiederholen sich die Fahrten nicht. */
+function rotPick(cx,cy,cz,ext,from,forceDeep){
+  const {rmin,rmax}=rotLimits(ext);
+  const deepMin=Math.max(65,Math.min(150,ext*.14));
+  const deepMax=Math.max(deepMin+45,Math.min(260,ext*.35));
+  const inside=from.r<rmin*.9,roll=Math.random();
+  let lo,hi,deep=false;
+  if(forceDeep||roll<(inside?.12:.28)){lo=deepMin;hi=deepMax;deep=true}
+  else if(roll<(inside?.36:.46)){lo=Math.max(deepMax+30,rmin*.44);hi=rmin*.9}
+  else{lo=rmin*.96;hi=rmax}
+  let best=null,bestScore=-1;
+  for(let i=0;i<24;i++){
+    const daz=Math.random()<.22?(Math.random()*2-1)*Math.PI:rotSign()*(.55+Math.random()*1.65);
+    const az=from.az+daz;
+    const el=Math.max(-1.05,Math.min(1.05,from.el+(Math.random()*2-1)*1.05));
+    const r=lo+Math.random()*(hi-lo);
+    const p=rotPos({az,el,r},cx,cy,cz);
+    let dmin=900;
+    for(const q of rotSeen){const d=Math.hypot(p.x-q.x,p.y-q.y,p.z-q.z);if(d<dmin)dmin=d}
+    /* alle zuletzt angeflogenen Ziele mitspielen lassen – verhindert Wiederholungen */
+    for(const q of rotTargets){const d=Math.hypot(p.x-q.x,p.y-q.y,p.z-q.z);if(d<dmin)dmin=d}
+    /* frühere Tauchziele bleiben länger im Gedächtnis, damit sich Tauchgänge nicht wiederholen */
+    if(deep)for(const q of rotDeepSeen){const d=Math.hypot(p.x-q.x,p.y-q.y,p.z-q.z);if(d<dmin)dmin=d}
+    const score=dmin+Math.random()*40;
+    if(score>bestScore){bestScore=score;best={az,el,r,deep}}
+  }
+  return best;
+}
+function rotNext(cx,cy,cz,ext){
+  const from=rotPose(cx,cy,cz);
+  rotDiveIn--;
+  const forceDeep=rotDiveIn<=0;
+  if(forceDeep)rotDiveIn=2+Math.floor(Math.random()*3);
+  const to=rotPick(cx,cy,cz,ext,from,forceDeep);
+  const tp=rotPos(to,cx,cy,cz);rotSeen.push(tp);if(rotSeen.length>60)rotSeen.shift();
+  rotTargets.push(tp);if(rotTargets.length>14)rotTargets.shift();
+  if(to.deep){rotDeepSeen.push(tp);if(rotDeepSeen.length>10)rotDeepSeen.shift()}
+  const span=Math.abs(to.az-from.az)*Math.max(from.r,to.r)+Math.abs(to.r-from.r)+Math.abs(to.el-from.el)*Math.max(from.r,to.r)*.7;
+  const dur=Math.max(3,Math.min(20,((3.2+Math.random()*4.2)+span*.0032)/Math.max(.45,Math.sqrt(rotK))));
+  rotSeg={t:0,dur,from,to};
+}
+function rotStep(dt){
+  if(!rotOn||rotK<=0||anim||!nodes.length)return;
+  let cx,cy,cz,ext;
+  if(rotPivot){cx=rotPivot.x;cy=rotPivot.y;cz=rotPivot.z;ext=rotPivot.r/1.12}
+  else({cx,cy,cz,ext}=centerInfo());
+  if(!rotSeg)rotNext(cx,cy,cz,ext);
+  const s=rotSeg;s.t+=dt;
+  const k=Math.min(1,s.t/s.dur);
+  /* leicht lineare Grundbewegung: die Kamera hält an den Wegpunkten nicht ganz an */
+  const e=.18*k+.82*k*k*(3-2*k);
+  const az=s.from.az+(s.to.az-s.from.az)*e;
+  const el=s.from.el+(s.to.el-s.from.el)*e;
+  const r=s.from.r+(s.to.r-s.from.r)*e;
+  cam.x=cx+r*Math.sin(az)*Math.cos(el);cam.y=cy+r*Math.sin(el);cam.z=cz+r*Math.cos(az)*Math.cos(el);
+  let y=az+Math.PI;y+=2*Math.PI*Math.round((cam.yaw-y)/(2*Math.PI));cam.yaw=y;cam.pitch=-el;
+  rotSeenT+=dt;
+  if(rotSeenT>=.7){rotSeenT=0;rotSeen.push({x:cam.x,y:cam.y,z:cam.z});if(rotSeen.length>60)rotSeen.shift()}
+  if(k>=1)rotSeg=null;
+}
+$('#bRot').onclick=()=>{rotOn=!rotOn;if(rotOn&&walkOn)setWalk(false);
+  if(rotOn){rotPivot=null;rotSeg=null;rotSeen=[];rotTargets=[];rotSeenT=0;rotDiveIn=2+Math.floor(Math.random()*2);rotDeepSeen=[];
+    if(nodes.length){const{cx,cy,cz,ext}=centerInfo();let o=[cam.x-cx,cam.y-cy,cam.z-cz],l=Math.hypot(...o);if(l<1){o=[0,.15,-1];l=Math.hypot(...o)}
+      const {rmin,rmax}=rotLimits(ext),R2=l<150?rmin:Math.max(rmin,Math.min(rmax,l)),T=[cx+o[0]/l*R2,cy+o[1]/l*R2,cz+o[2]/l*R2],ld=lookDir([cx-T[0],cy-T[1],cz-T[2]]);
+      ld.yaw+=2*Math.PI*Math.round((cam.yaw-ld.yaw)/(2*Math.PI));flyTo({x:T[0],y:T[1],z:T[2],yaw:ld.yaw,pitch:ld.pitch},1100)}}
+  else rotSeg=null;
+  $('#bRot').classList.toggle('on',rotOn);
+  msg(!rotOn?t('rotationOff'):(rotK<=0?t('rotationOnZero'):t('rotationOn')))};
+$('#rs').oninput=e=>{rotK=e.target.value/100;$('#rsv').textContent=e.target.value+' %';saveUI()};
+$('#rs').onchange=e=>e.target.blur();bindEdit($('#rs'));
+function toggleFs(){const d=document;if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d)}
+  else{const e=d.documentElement,f=e.requestFullscreen||e.webkitRequestFullscreen;if(!f)return msg(t('fsUnsupported'));const r=f.call(e);if(r&&r.catch)r.catch(()=>msg(t('fsBlocked')))}}
+$('#bFs').onclick=toggleFs;
+['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,()=>{const on=!!(document.fullscreenElement||document.webkitFullscreenElement);$('#bFs').classList.toggle('on',on);$('#bFs').textContent=on?t('fsExit'):t('fsEnter')}));
+addEventListener('keydown',e=>{if(e.key.toLowerCase()==='f'&&!e.ctrlKey&&!e.metaKey&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))toggleFs()});
+/* ---------- Pfeiltasten, Walkthrough, Knoten-Stil ---------- */
+function arrowLook(dt,typing){if(typing)return;const sp=(keys.shift?2.4:1.2)*dt;let u=false;
+  if(keys.y){cam.yaw-=sp;u=true}if(keys.x){cam.yaw+=sp;u=true}
+  const h=(keys.arrowright?1:0)-(keys.arrowleft?1:0),v=(keys.arrowup?1:0)-(keys.arrowdown?1:0);
+  if(h||v){u=true;const C=nodes.length?centerInfo():{cx:0,cy:0,cz:0};
+    if(h){const th=-h*sp*(Math.cos(cam.pitch)<0?-1:1),dx=cam.x-C.cx,dz=cam.z-C.cz,c=Math.cos(th),s=Math.sin(th);cam.x=C.cx+dx*c+dz*s;cam.z=C.cz-dx*s+dz*c;cam.yaw+=th}
+    if(v){basis();const k=R,ph=v*sp,c=Math.cos(ph),s=Math.sin(ph),o=[cam.x-C.cx,cam.y-C.cy,cam.z-C.cz],
+      kv=[k[1]*o[2]-k[2]*o[1],k[2]*o[0]-k[0]*o[2],k[0]*o[1]-k[1]*o[0]],kd=k[0]*o[0]+k[1]*o[1]+k[2]*o[2];
+      cam.x=C.cx+o[0]*c+kv[0]*s+k[0]*kd*(1-c);cam.y=C.cy+o[1]*c+kv[1]*s+k[1]*kd*(1-c);cam.z=C.cz+o[2]*c+kv[2]*s+k[2]*kd*(1-c);cam.pitch-=ph}}
+  if(u){anim=null;if(walkOn)setWalk(false)}}
+let walkK=.8,walkOn=false,wTarget=null,wPrev=null,wp=[0,0,0],wSpeed=110;
+function setWalk(on){walkOn=on;$('#bWalk').classList.toggle('on',on);
+  if(on){cam.pitch=Math.atan2(Math.sin(cam.pitch),Math.cos(cam.pitch));if(Math.cos(cam.pitch)<0){cam.yaw+=Math.PI;cam.pitch=Math.sign(cam.pitch)*Math.PI-cam.pitch}rotOn=false;rotSeg=null;$('#bRot').classList.remove('on');anim=null;wTarget=null;wPrev=null;pickWalk();msg(t('walkOn'))}else msg(t('walkOff'))}
+function pickWalk(){if(!nodes.length)return;let c=[];
+  if(wTarget&&byId(wTarget.id))c=edges.filter(e=>e.a===wTarget.id||e.b===wTarget.id).map(e=>e.a===wTarget.id?e.b:e.a).filter(i=>!wPrev||i!==wPrev.id);
+  const nx=c.length&&Math.random()<.8?byId(c[Math.floor(Math.random()*c.length)]):nodes[Math.floor(Math.random()*nodes.length)];
+  if(!nx)return;wPrev=wTarget;wTarget=nx;const d=rndDir(),o=70+Math.random()*60;wp=[nx.x+d[0]*o,nx.y+d[1]*o,nx.z+d[2]*o];wSpeed=70+Math.random()*90}
+function walkStep(dt){if(!walkOn||anim||!nodes.length||!walkK)return;
+  if(!wTarget||!byId(wTarget.id)){pickWalk();return}
+  const dx=wp[0]-cam.x,dy=wp[1]-cam.y,dz=wp[2]-cam.z,d=Math.hypot(dx,dy,dz);if(d<45){pickWalk();return}
+  const ty=Math.atan2(dx,dz),tp=Math.asin(dy/d);let dyw=ty-cam.yaw;dyw=Math.atan2(Math.sin(dyw),Math.cos(dyw));
+  let dpw=tp-cam.pitch;dpw=Math.atan2(Math.sin(dpw),Math.cos(dpw));const k=Math.min(1,dt*1.1);cam.yaw+=dyw*k;cam.pitch+=dpw*k;
+  basis();const al=Math.max(.2,(Fw[0]*dx+Fw[1]*dy+Fw[2]*dz)/d),sp=wSpeed*dt*al*walkK;cam.x+=Fw[0]*sp;cam.y+=Fw[1]*sp;cam.z+=Fw[2]*sp}
+$('#bWalk').onclick=()=>setWalk(!walkOn);
+$('#ws').oninput=e=>{walkK=e.target.value/100;$('#wsv').textContent=e.target.value+' %';saveUI()};$('#ws').onchange=e=>e.target.blur();bindEdit($('#ws'));
+$('#bTxt').onclick=()=>{labelMode=(labelMode+1)%3;const b=$('#bTxt');b.textContent=t('txtMode'+labelMode);b.classList.toggle('on',labelMode>0);saveUI();
+  msg([t('textsAll'),t('textsKids'),t('textsOff')][labelMode])};
+$('#nst').innerHTML=STY.map((_,i)=>`<option value="${i}">${esc(t('style'+i))}</option>`).join('');
+const tgt=()=>sel.size?sid().map(byId):nodes;
+$('#nstScope').onchange=e=>{styleScope=e.target.value;saveUI();e.target.blur()};
+$('#nst').onchange=e=>{const v=+e.target.value;
+  if(styleScope==='all'){nodes.forEach(n=>n.style=v);defStyle=v;msg(t('styleAllNodes'))}
+  else if(sel.size)sid().map(byId).forEach(n=>n.style=v);
+  else{defStyle=v;msg(t('newNodesStyle'))}
+  e.target.blur()};
+$('#gl').oninput=e=>{const v=e.target.value/100;$('#glv').textContent=e.target.value+' %';tgt().forEach(n=>n.glass=v);if(!sel.size)defGlass=v};
+$('#gl').onchange=e=>e.target.blur();bindEdit($('#gl'));bindEdit($('#nst'));
+
+/* ---------- Aufräumen / Auto-Layout ---------- */
+$('#bLayout').onclick=()=>{
+  if(!nodes.length)return msg(t('noNodesLayout'));
+  pushUndo();
+  const lv=[...new Set(nodes.map(n=>n.level||0))].sort((a,b)=>b-a),pos=new Map();
+  lv.forEach((l,li)=>{
+    const grp=nodes.filter(n=>(n.level||0)===l),ring=li*450;
+    grp.forEach((n,i)=>{
+      let ang=null;
+      if(li>0){
+        const nb=edges.filter(e=>e.a===n.id||e.b===n.id).map(e=>pos.get(e.a===n.id?e.b:e.a)).filter(v=>v!=null);
+        if(nb.length){let sx=0,sz=0;nb.forEach(a=>{sx+=Math.cos(a);sz+=Math.sin(a)});ang=Math.atan2(sz,sx)}
+      }
+      if(ang==null)ang=(i/(grp.length||1))*Math.PI*2+li*.9;
+      ang+=((i%3)-1)*.14;
+      const rr=ring+(grp.length>1&&ring===0?130:0)+(i%2?22:-22);
+      n.x=Math.cos(ang)*rr;n.z=Math.sin(ang)*rr;n.y=-li*90+((i*53)%140-70)*.6;n.vx=n.vy=n.vz=0;
+      pos.set(n.id,ang);
+    });
+  });
+  for(let i=0;i<80;i++){alpha=.35;physics()}
+  alpha=0;sel=new Set();selE=new Set();renderEd();showAll();msg(t('layoutDone'))};
+
+/* ---------- Präsentationsmodus ---------- */
+let presOn=false,presList=[],presI=0;
+function showPres(){
+  if(!presList.length)return endPres();
+  presI=Math.max(0,Math.min(presList.length-1,presI));
+  const n=presList[presI];if(!n)return endPres();
+  sel=new Set([n.id]);flyNode(n);
+  $('#pLv').textContent=n.level?t('level')+' '+n.level:t('nodeWord');
+  $('#pIdx').textContent=(presI+1)+' / '+presList.length;
+  $('#pT').textContent=n.title;
+  const refresh=()=>{const h=md(n.text);$('#pMd').innerHTML=h;bindMd($('#pMd'),()=>n,refresh)};
+  refresh();
+  const imgs=n.files.filter(f=>f.kind==='img').slice(0,2);
+  $('#pImg').innerHTML=imgs.map(f=>`<img src="${f.data}" alt="${esc(f.name)}">`).join('');
+  $('#pPrev').disabled=presI===0;$('#pNext').disabled=presI>=presList.length-1;
+  $('#pPrev').textContent=t('pPrev');$('#pNext').textContent=presI>=presList.length-1?t('pDone'):t('pNext')}
+function presStep(d){if(!presOn)return;if(d>0&&presI>=presList.length-1)return endPres();presI+=d;showPres()}
+function startPres(){
+  if(!nodes.length)return msg(t('noNodesPres'));
+  query='';flt='all';$('#q').value='';$('#flt').value='all';updateHits();
+  presList=nodes.slice().sort((a,b)=>(b.level-a.level)||String(a.title).localeCompare(String(b.title)));
+  presI=0;presOn=true;document.body.classList.add('pres');$('#pres').classList.add('on');$('#panel').classList.add('hide');
+  if(walkOn)setWalk(false);rotOn=false;rotSeg=null;$('#bRot').classList.remove('on');anim=null;
+  showPres();msg(t('presStart'))}
+function endPres(){presOn=false;document.body.classList.remove('pres');$('#pres').classList.remove('on');$('#pImg').innerHTML='';msg(t('presEndMsg'))}
+$('#bPres').onclick=()=>presOn?endPres():startPres();
+$('#pX').onclick=endPres;$('#pPrev').onclick=()=>presStep(-1);$('#pNext').onclick=()=>presStep(1);
+addEventListener('keydown',e=>{
+  if(!presOn)return;
+  if(e.key==='Escape'){e.preventDefault();endPres()}
+  else if(['ArrowRight','ArrowDown',' ','PageDown','Enter'].includes(e.key)){e.preventDefault();presStep(1)}
+  else if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();presStep(-1)}});
+
+/* ---------- Export ---------- */
+function dl(name,blob){const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),2500)}
+function xesc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]))}
+async function exportPNG(includeBg){try{
+  let href;
+  if(includeBg&&bgData){const im=await loadBgImage(bgData),out=document.createElement('canvas');out.width=cv.width;out.height=cv.height;
+    const g=out.getContext('2d'),sc=Math.max(out.width/im.width,out.height/im.height),dw=im.width*sc,dh=im.height*sc;
+    g.drawImage(im,(out.width-dw)/2,(out.height-dh)/2,dw,dh);
+    g.fillStyle=`rgba(2,4,12,${bgDim})`;g.fillRect(0,0,out.width,out.height);g.drawImage(cv,0,0);href=out.toDataURL('image/png')}
+  else href=cv.toDataURL('image/png');
+  const a=document.createElement('a');a.href=href;a.download='mesh-netz.png';a.click();msg(t('pngSaved'))}catch(e){msg(t('pngFail'))}}
+function exportSVG(includeBg){
+  if(!nodes.length)return msg(t('nothingExport'));
+  const p=[`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`];
+  if(includeBg&&bgData){p.push(`<image href="${xesc(bgData)}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice"/>`);p.push(`<rect width="100%" height="100%" fill="#02040c" fill-opacity="${bgDim}"/>`)}
+  else p.push('<rect width="100%" height="100%" fill="#04060f"/>');
+  const lop=Math.max(0,1-lineOpacity);
+  for(const e of edges){if(!e._A)continue;const a=byId(e.a),b=byId(e.b);if(!a||!b)continue;
+    const c=e.color||lineCol,type=e.type|0,op=(.55*lop).toFixed(2),dash=type===1?' stroke-dasharray="9 7"':type===2?' stroke-dasharray="1.5 7" stroke-linecap="round"':'';
+    for(const pts of edgeGeom(e._A,e._B,type)){const d=pts.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join(' ');
+      p.push(`<path d="${d}" fill="none" stroke="${c}" stroke-opacity="${op}" stroke-width="1.2"${dash}/>`)}
+    if(e.arrow){const u=e.arrow===2?.38:.62,pt=edgePoint(e._A,e._B,type,u),q1=edgePoint(e._A,e._B,type,Math.max(0,u-.02)),q2=edgePoint(e._A,e._B,type,Math.min(1,u+.02)),
+      ang=Math.atan2(q2[1]-q1[1],q2[0]-q1[0])+(e.arrow===2?Math.PI:0),s=7;
+      p.push(`<path d="M ${(pt[0]+s*Math.cos(ang)).toFixed(1)} ${(pt[1]+s*Math.sin(ang)).toFixed(1)} L ${(pt[0]+s*.7*Math.cos(ang+2.4)).toFixed(1)} ${(pt[1]+s*.7*Math.sin(ang+2.4)).toFixed(1)} L ${(pt[0]+s*.7*Math.cos(ang-2.4)).toFixed(1)} ${(pt[1]+s*.7*Math.sin(ang-2.4)).toFixed(1)} Z" fill="${c}"/>`)}
+    if(e.label){const pt=edgePoint(e._A,e._B,type,.5);p.push(`<text x="${pt[0].toFixed(1)}" y="${pt[1].toFixed(1)}" fill="#c9d6ff" font-family="Segoe UI,Arial" font-size="12" text-anchor="middle">${xesc(e.label)}</text>`)}}
+  for(const n of nodes){if(!n._s)continue;const[x,y]=n._s,r=Math.max(3,n._r),c=colOf(n);
+    p.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${c}" fill-opacity=".8" stroke="${c}"/>`);
+    if(n.level)p.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(r*1.35).toFixed(1)}" fill="none" stroke="${c}" stroke-opacity=".7"/>`);
+    p.push(`<text x="${x.toFixed(1)}" y="${(y+r*1.9+12).toFixed(1)}" fill="#e6ecff" font-family="Segoe UI,Arial" font-size="13" text-anchor="middle">${xesc((n.level?'L'+n.level+' · ':'')+n.title)}</text>`)}
+  p.push('</svg>');dl('mesh-netz.svg',new Blob([p.join('\n')],{type:'image/svg+xml'}));msg(t('svgSaved'))}
+function exportCSV(){
+  if(!nodes.length)return msg(t('nothingExport'));
+  const q=v=>{const s=String(v??'');return /[";\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+  const rows=[[t('csvId'),t('csvTitle'),t('csvLevel'),t('csvX'),t('csvY'),t('csvZ'),t('csvColor'),t('csvStyle'),t('csvGlass'),t('csvLinks'),t('csvFiles'),t('csvOpen'),t('csvTotal'),t('csvNotes')]];
+  nodes.slice().sort((a,b)=>(b.level-a.level)||String(a.title).localeCompare(String(b.title))).forEach(n=>{
+    const t2=tasksOf(n.text),links=edges.filter(e=>e.a===n.id||e.b===n.id).length;
+    rows.push([n.id,n.title,n.level||0,Math.round(n.x),Math.round(n.y),Math.round(n.z),colOf(n),t('style'+(n.style|0)),Math.round((n.glass??defGlass)*100),links,(n.files||[]).map(f=>f.name).join(' | '),t2?t2.total-t2.done:0,t2?t2.total:0,n.text||''])});
+  const csv='\uFEFF'+rows.map(r=>r.map(q).join(';')).join('\r\n');
+  dl('mesh-netz.csv',new Blob([csv],{type:'text/csv;charset=utf-8'}));msg(t('csvSaved'))}
+$('#bPng').onclick=async()=>{const inc=bgData?await askUser(t('expBgAsk')):false;exportPNG(inc)};
+$('#bSvg').onclick=async()=>{const inc=bgData?await askUser(t('expBgAsk')):false;exportSVG(inc)};
+$('#bCsv').onclick=exportCSV;
+
+/* ---------- Suche ---------- */
+$('#q').oninput=e=>{query=e.target.value;updateHits()};
+$('#q').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();nextHit(1)}else if(e.key==='Escape'){e.target.value='';query='';updateHits();e.target.blur()}};
+$('#flt').onchange=e=>{flt=e.target.value;updateHits()};
+function nextHit(d){if(!hits.length)return msg(t('noHits'));hitI=(hitI+d+hits.length)%hits.length;const n=byId(hits[hitI]);if(!n)return;
+  sel=new Set([n.id]);selE=new Set();renderEd();flyNode(n);msg(t('hitOf',hitI+1,hits.length))}
+$('#qNext').onclick=()=>nextHit(1);$('#qPrev').onclick=()=>nextHit(-1);
+$('#qClr').onclick=()=>{query='';flt='all';$('#q').value='';$('#flt').value='all';updateHits();msg(t('filterReset'))};
+$('#bMM').onclick=()=>{mmOn=!mmOn;$('#bMM').classList.toggle('on',mmOn);saveUI();msg(t(mmOn?'mmOn':'mmOff'))};
+$('#bPulseSel').onclick=()=>{pulseSelOn=!pulseSelOn;$('#bPulseSel').classList.toggle('on',pulseSelOn);msg(t(pulseSelOn?'pulseSelOn':'pulseSelOff'))};
+$('#connDepth').oninput=e=>{const v=Math.round(+e.target.value);if(Number.isFinite(v)&&v>=1)connDepth=Math.min(100,v);saveUI()};
+$('#connDepth').onchange=e=>{connDepth=Math.max(1,Math.min(100,Math.round(+e.target.value||1)));e.target.value=connDepth;saveUI();e.target.blur();
+  if(pulseSelOn&&sel.size)msg(connAll?t('connAllOn'):t('connDepthMsg',connDepth))};
+$('#connAll').onchange=e=>{connAll=e.target.checked;$('#connDepth').disabled=connAll;saveUI();
+  if(pulseSelOn&&sel.size)msg(connAll?t('connAllOn'):t('connDepthMsg',connDepth))};
+$('#lvPulse').onchange=e=>{const v=e.target.value;pulseLevel=v===''?null:+v;e.target.classList.toggle('on',pulseLevel!==null);msg(pulseLevel===null?t('levelPulseOffMsg'):t('levelPulseOn',pulseLevel));e.target.blur()};
+$('#lo').oninput=e=>{lineOpacity=e.target.value/100;$('#lov').textContent=e.target.value+' %';saveUI()};
+$('#lo').onchange=e=>e.target.blur();
+
+/* ---------- Sprache anwenden ---------- */
+function applyI18n(){
+  document.documentElement.lang=lang;
+  document.documentElement.dir=lang==='fa'?'rtl':'ltr';
+  document.title=t('appTitle');
+  document.querySelectorAll('[data-i18n]').forEach(el=>{el.textContent=t(el.dataset.i18n)});
+  document.querySelectorAll('[data-i18n-title]').forEach(el=>{el.title=t(el.dataset.i18nTitle)});
+  document.querySelectorAll('[data-i18n-ph]').forEach(el=>{el.placeholder=t(el.dataset.i18nPh)});
+  document.querySelectorAll('[data-i18n-aria]').forEach(el=>{el.setAttribute('aria-label',t(el.dataset.i18nAria))});
+  const b=$('#bTxt');b.textContent=t('txtMode'+labelMode);b.classList.toggle('on',labelMode>0);
+  const nst=$('#nst'),cur=nst.value;
+  nst.innerHTML=STY.map((_,i)=>`<option value="${i}">${esc(t('style'+i))}</option>`).join('');nst.value=cur;
+  const fsOn=!!(document.fullscreenElement||document.webkitFullscreenElement);$('#bFs').textContent=fsOn?t('fsExit'):t('fsEnter');
+  $('#bBarAnim').title=t(barHidden?'barExpand':'barRetract');$('#bBarAnim').textContent=barHidden?'⇤':'⇥';
+  $('#lang').value=lang;
+  renderEd();
+}
+$('#lang').onchange=e=>{const v=e.target.value;lang=I18N[v]?v:'de';saveUI();applyI18n();msg(t('langChanged'))};
+
+/* ---------- Einstellungen ---------- */
+function saveUI(){try{localStorage.setItem(UIKEY,JSON.stringify({uiver:5,labelMode,walkK,rotK,mmOn,lightOn,twinkle,starsOn,lineOpacity,bgDim,styleScope,lineScope,connDepth,connAll,lang}))}catch(e){}}
+function applyUI(u){if(!u)return;
+  const oldUI=typeof u.uiver!=='number';
+  if(typeof u.lang==='string'&&I18N[u.lang])lang=(oldUI&&u.lang==='de')?'en':u.lang;
+  if(typeof u.lineOpacity==='number'){
+    /* Der frühere Standard 80 % wird einmalig auf den neuen Standard 0 % gehoben */
+    let lo=u.lineOpacity;if((u.uiver??0)<4&&Math.abs(lo-.8)<1e-9)lo=0;
+    lineOpacity=Math.max(0,Math.min(.99,lo));$('#lo').value=Math.round(lineOpacity*100);$('#lov').textContent=Math.round(lineOpacity*100)+' %'}
+  if(typeof u.walkK==='number'){let ww=u.walkK;if((u.uiver??0)<5&&Math.abs(ww-.1)<1e-9)ww=.8;walkK=Math.max(0,Math.min(1,ww));$('#ws').value=Math.round(walkK*100);$('#wsv').textContent=Math.round(walkK*100)+' %'}
+  if(typeof u.rotK==='number'){let rr=u.rotK;if((u.uiver??0)<3&&Math.abs(rr-1)<1e-9)rr=.3;if((u.uiver??0)<5&&Math.abs(rr-.3)<1e-9)rr=.8;rotK=Math.max(0,Math.min(1,rr));$('#rs').value=Math.round(rotK*100);$('#rsv').textContent=Math.round(rotK*100)+' %'}
+  if(typeof u.mmOn==='boolean'){mmOn=u.mmOn;$('#bMM').classList.toggle('on',mmOn)}
+  if(typeof u.lightOn==='boolean'){lightOn=u.lightOn;$('#light').checked=lightOn}
+  if(typeof u.twinkle==='boolean'){twinkle=u.twinkle;$('#twk').checked=twinkle}
+  if(typeof u.starsOn==='boolean'){starsOn=u.starsOn;$('#starOn').checked=starsOn}
+  if(typeof u.labelMode==='number'){labelMode=((u.labelMode%3)+3)%3}
+  if(typeof u.bgDim==='number'){bgDim=Math.max(0,Math.min(.9,u.bgDim));$('#bgdim').value=Math.round(bgDim*100);$('#bgdv').textContent=Math.round(bgDim*100)+' %'}
+  if(u.styleScope==='all'||u.styleScope==='sel'){styleScope=u.styleScope;$('#nstScope').value=styleScope}
+  if(u.lineScope==='all'||u.lineScope==='sel')lineScope=u.lineScope;
+  if(typeof u.connDepth==='number'&&Number.isFinite(u.connDepth))connDepth=Math.max(1,Math.min(100,Math.round(u.connDepth)));
+  if(typeof u.connAll==='boolean')connAll=u.connAll;
+  $('#connDepth').value=connDepth;$('#connDepth').disabled=connAll;
+  paintBg();applyI18n()}
+
+/* ---------- Rückfrage ---------- */
+let askResolver=null;
+function askUser(question){return new Promise(resolve=>{
+  if(askResolver){const old=askResolver;askResolver=null;old(false)}
+  askResolver=resolve;
+  $('#askQ').textContent=question;$('#askYes').textContent=t('askYes');$('#askNo').textContent=t('askNo');
+  $('#ask').classList.add('on')})}
+function askAnswer(v){if(!askResolver)return;const r=askResolver;askResolver=null;$('#ask').classList.remove('on');r(v)}
+$('#askYes').onclick=()=>askAnswer(true);$('#askNo').onclick=()=>askAnswer(false);
+$('#ask').onclick=e=>{if(e.target.id==='ask')askAnswer(false)};
+
+/* ---------- Eigenes Hintergrundbild ---------- */
+function paintBg(){const el=$('#bgimg');
+  if(!bgData){el.style.display='none';el.style.backgroundImage='';return}
+  const a=Math.max(0,Math.min(.9,bgDim));
+  el.style.backgroundImage=`linear-gradient(rgba(2,4,12,${a}),rgba(2,4,12,${a})),url("${bgData}")`;el.style.display='block'}
+function saveBg(){try{if(bgData)localStorage.setItem(BGKEY,bgData);else localStorage.removeItem(BGKEY);return true}catch(e){return false}}
+function loadBgImage(src){return new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=src})}
+$('#bgFile').onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  if(!/^image\//.test(f.type)){msg(t('bgBad'));return}
+  const url=URL.createObjectURL(f),im=new Image();
+  im.onload=()=>{const k=Math.min(1,1920/Math.max(im.width,im.height)),cnv=document.createElement('canvas');
+    cnv.width=Math.max(1,Math.round(im.width*k));cnv.height=Math.max(1,Math.round(im.height*k));
+    const g=cnv.getContext('2d');g.fillStyle='#04060f';g.fillRect(0,0,cnv.width,cnv.height);g.drawImage(im,0,0,cnv.width,cnv.height);
+    URL.revokeObjectURL(url);bgData=cnv.toDataURL('image/jpeg',.82);paintBg();msg(t(saveBg()?'bgSet':'bgNoSave'))};
+  im.onerror=()=>{URL.revokeObjectURL(url);msg(t('bgBad'))};im.src=url};
+$('#bgDel').onclick=()=>{bgData=null;paintBg();saveBg();msg(t('bgOff'))};
+$('#bgdim').oninput=e=>{bgDim=Math.max(0,Math.min(.9,e.target.value/100));$('#bgdv').textContent=Math.round(bgDim*100)+' %';paintBg()};
+$('#bgdim').onchange=()=>saveUI();
+
+/* ---------- Sichern / Laden ---------- */
+const dump=withBg=>{const o={v:2,next,lc:lineCol,bgDim,ui:{uiver:5,labelMode,walkK,rotK,mmOn,lightOn,twinkle,starsOn,lineOpacity,bgDim,styleScope,lineScope,connDepth,connAll,lang},nodes:nodes.map(({id,x,y,z,level,title,text,files,color,glass,style})=>({id,x,y,z,level,title,text,files,color,glass,style})),edges:edges.map(e=>[e.a,e.b,e.color||null,e.label||'',e.arrow||0,e.type||0])};if(withBg&&bgData)o.bg=bgData;return JSON.stringify(o)};
+function load(j){const o=JSON.parse(j);applyState(o);if(o.ui)applyUI(o.ui);
+  let bgImported=false,bgSaved=true;
+  if(typeof o.bgDim==='number'){bgDim=Math.max(0,Math.min(.9,o.bgDim));$('#bgdim').value=Math.round(bgDim*100);$('#bgdv').textContent=Math.round(bgDim*100)+' %'}
+  if(typeof o.bg==='string'&&/^data:image\//.test(o.bg)){bgData=o.bg;bgImported=true;bgSaved=saveBg();paintBg()}
+  updateHits();return{bg:bgImported,saved:bgSaved}}
+$('#bSave').onclick=()=>{try{localStorage.setItem(KEY,dump());saveUI();msg(t('savedBrowser'))}catch(e){msg(t('tooBig'))}};
+$('#bExp').onclick=async()=>{const inc=bgData?await askUser(t('expBgAsk')):false;
+  dl('mesh-netz.json',new Blob([dump(inc)],{type:'application/json'}));msg(t('fileSaved'))};
+$('#imp').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{pushUndo();const res=load(r.result);showAll();
+  msg(res.bg?(res.saved?t('bgFromFile'):t('bgNoSave')):t('loaded'))}catch(x){msg(t('fileError'))}};r.readAsText(f);e.target.value=''};
+
+/* ---------- Tastatur ---------- */
+addEventListener('keydown',e=>{
+  if(presOn)return;
+  const tag=(document.activeElement||{}).tagName||'',typing=/INPUT|TEXTAREA|SELECT/.test(tag);
+  if((e.ctrlKey||e.metaKey)&&!e.altKey){
+    const k=e.key.toLowerCase();
+    if(k==='z'&&!typing){e.preventDefault();if(e.shiftKey)redo();else undo()}
+    else if(k==='y'&&!typing){e.preventDefault();redo()}
+    else if(k==='f'){e.preventDefault();$('#panel').classList.remove('hide');$('#q').focus();$('#q').select()}}
+  if(e.key==='Escape'){if(askResolver){e.preventDefault();askAnswer(false);return}closeViewer();if(presOn)endPres()}});
+$('#vw').classList.remove('on');
+
+/* ---------- Menü: Rand-Einblendung ---------- */
+const pnl=$('#panel');let edgeT=null;
+const showMenu=()=>pnl.classList.remove('hide'),hideMenu=()=>pnl.classList.add('hide');
+document.addEventListener('mousemove',e=>{
+  const atEdge=lang==='fa'?e.clientX>=innerWidth-1:e.clientX<=1;
+  if(atEdge){if(!edgeT&&pnl.classList.contains('hide'))edgeT=setTimeout(()=>{edgeT=null;showMenu()},250)}
+  else{clearTimeout(edgeT);edgeT=null;const r=pnl.getBoundingClientRect(),away=lang==='fa'?e.clientX<r.left-12:e.clientX>r.right+12;
+    if(!pnl.classList.contains('hide')&&away)hideMenu()}});
+document.addEventListener('mouseleave',()=>{clearTimeout(edgeT);edgeT=null});
+cv.addEventListener('pointerdown',()=>{if(matchMedia('(hover:none)').matches)hideMenu()});
+
+/* ---------- Demo-Netz ---------- */
+const DEMO_GROUPS=[
+  ['Mia',['Noah','Lea','Elias','Emma','Jonas','Sofia','Leon','Helena','Paul']],
+  ['Yara',['Omar','Lina','Karim','Zoe','Hakim','Ayla','Tarek','Nour','Sami']],
+  ['Ines',['Marco','Elif','Deniz','Ravi','Priya','Kaito','Mei','Lucas','Sara']],
+  ['Fatima',['Yusuf','Amara','Kofi','Nadia','Ivan','Olga','Pedro','Lucia','Ahmed']],
+  ['Chiara',['Mateo','Anika','Tobias','Leila','Reza','Mina','Arman','Selin','Emre']]
+];
+/* 10 Zweige mit je 10 weiteren Kind-Knoten (100 insgesamt), eigener Stil je Zweig */
+const DEMO_BRANCHES=[
+  ['Mia',1,['Aarav','Bianca','Cem','Dalia','Eren','Freya','Gabo','Hana','Ilias','Juna']],
+  ['Noah',2,['Kian','Lior','Maja','Niko','Orla','Pablo','Qamar','Rosa','Sven','Thea']],
+  ['Yara',3,['Umar','Vera','Wim','Xenia','Yasin','Zara','Aiko','Bruno','Cira','Dario']],
+  ['Hakim',4,['Ebru','Faisal','Greta','Hugo','Idris','Jule','Kenan','Laila','Malik','Nehir']],
+  ['Ines',5,['Oskar','Pia','Quentin','Rania','Soren','Tessa','Umut','Valeria','Wanda','Yusra']],
+  ['Kaito',6,['Zaid','Alina','Bence','Camila','Doruk','Elsa','Farid','Gio','Hilda','Ivo']],
+  ['Fatima',7,['Jana','Kiran','Lena','Miro','Naila','Onur','Petra','Rafael','Sina','Teo']],
+  ['Amara',8,['Ulla','Viktor','Willa','Yannis','Zelal','Adil','Bea','Cato','Dana','Emil']],
+  ['Chiara',9,['Frida','Gleb','Hala','Ismael','Jari','Klara','Liv','Mansur','Nia','Ozan']],
+  ['Emre',10,['Pilar','Rami','Stella','Tariq','Una','Vito','Wafa','Xander','Yunus','Zofia']]
+];
+function seedDemo(){
+  nodes=[];edges=[];next=1;sel=new Set();selE=new Set();alpha=1;
+  const p=addNode([],1,I18N.en.sampleProj);p.x=p.y=p.z=0;p.text=I18N.en.samplePText;
+  const a=addNode([p.id],0,'Anna'),b=addNode([p.id],0,'Ben'),c=addNode([p.id],0,'Clara'),d=addNode([a.id,b.id],0,'Daniel');link(c.id,d.id);
+  a.text=I18N.en.sampleAText;
+  a.x=-220;a.y=-35;a.z=-150;b.x=220;b.y=-35;b.z=-150;c.x=0;c.y=-45;c.z=240;d.x=0;d.y=100;d.z=0;
+  const groups=DEMO_GROUPS.map(([lead,members],i)=>{
+    const ln=addNode([p.id],0,lead);
+    const ang=i/DEMO_GROUPS.length*6.2832;
+    ln.x=Math.cos(ang)*270;ln.y=(i%2?70:-70);ln.z=Math.sin(ang)*270;
+    const ms=members.map((name,j)=>{
+      const n=addNode([ln.id],0,name);
+      const a2=ang+(j+1)/(members.length+1)*6.2832,rr=95+(j%3)*28;
+      n.x=ln.x+Math.cos(a2)*rr;n.z=ln.z+Math.sin(a2)*rr;n.y=ln.y+((j%3)-1)*48;
+      return n;
+    });
+    return {lead:ln,ms};
+  });
+  for(let i=0;i<groups.length;i++) link(groups[(i+1)%groups.length].lead.id,groups[i].lead.id);
+  for(let i=0;i<groups.length;i++){
+    const g=groups[i],h=groups[(i+1)%groups.length];
+    link(g.ms[2].id,h.lead.id);
+    link(g.ms[6].id,h.ms[4].id);
+  }
+  /* Zwei weitere Familienzweige, direkt am Wurzelknoten */
+  const sum=addNode([p.id],0,'Sumarno');
+  const erna=addNode([sum.id],0,'Erna Karyati');
+  const dina=addNode([erna.id],0,'Dina'),teguh=addNode([erna.id],0,'Teguh');
+  const tia=addNode([teguh.id],0,'Tia'),maryam=addNode([teguh.id],0,'Maryam');
+  const dzakira=addNode([tia.id,teguh.id],0,'Dzakira');
+  link(tia.id,maryam.id);
+  const rizal=addNode([p.id],0,'Rizal');
+  const dss=addNode([rizal.id,sum.id,erna.id],0,'Diah Septia Sari');
+  const adam=addNode([dss.id,rizal.id],0,'Adam Fabio'),zahra=addNode([dss.id,rizal.id],0,'Zahra Alycia');
+  link(adam.id,zahra.id);
+  sum.x=-430;sum.y=60;sum.z=120;erna.x=-560;erna.y=40;erna.z=170;
+  dina.x=-700;dina.y=20;dina.z=80;teguh.x=-600;teguh.y=10;teguh.z=320;
+  tia.x=-545;tia.y=15;tia.z=385;maryam.x=-660;maryam.y=20;maryam.z=385;dzakira.x=-600;dzakira.y=25;dzakira.z=450;
+  rizal.x=430;rizal.y=-40;rizal.z=180;dss.x=560;dss.y=-60;dss.z=240;
+  adam.x=645;adam.y=-40;adam.z=335;zahra.x=710;zahra.y=-30;zahra.z=430;
+  /* 100 weitere Kind-Knoten: 10 Zweige à 10 Namen, drei Ebenen tief, Stil je Zweig */
+  DEMO_BRANCHES.forEach(([parent,base,names],bi)=>{
+    const pn=nodes.find(n=>n.title===parent);if(!pn)return;
+    const ang=bi/DEMO_BRANCHES.length*6.2832+.35,rad=125+(bi%3)*28;
+    const head=addNode([pn.id],0,names[0]);head.style=base%11;
+    head.x=pn.x+Math.cos(ang)*rad;head.z=pn.z+Math.sin(ang)*rad;head.y=pn.y+35+(bi%2?45:-25);
+    const kids=[];
+    for(let j=0;j<5;j++){const n=addNode([head.id],0,names[1+j]);n.style=(base+1+Math.floor(j/2))%11;
+      const a2=ang+(j-2)*.6,rr=72+(j%3)*24;
+      n.x=head.x+Math.cos(a2)*rr;n.z=head.z+Math.sin(a2)*rr;n.y=head.y+((j%3)-1)*38;kids.push(n)}
+    for(let j=0;j<4;j++){const pr=kids[j%kids.length],n=addNode([pr.id],0,names[6+j]);n.style=(base+3+j)%11;
+      const a3=ang+(j-1.5)*.75,rr=58+(j%3)*20;
+      n.x=pr.x+Math.cos(a3)*rr;n.z=pr.z+Math.sin(a3)*rr;n.y=pr.y+((j%3)-1)*34}
+  });
+  for(let i=0;i<600;i++){alpha=1;physics()}
+  const ci=centerInfo(),k=560/ci.ext;
+  if(k<1)nodes.forEach(n=>{n.x=ci.cx+(n.x-ci.cx)*k;n.y=ci.cy+(n.y-ci.cy)*k;n.z=ci.cz+(n.z-ci.cz)*k});
+  decorateDemo();
+  alpha=0;updateHits();
+}
+/* 60 Linien mit abwechslungsreichen Typen und 60 farbige Knoten für ein variantenreiches Demo */
+const DEMO_NODE_COLS=['#7ee0ff','#ffd479','#ff8fd0','#9bffb0','#c6a0ff','#ff9f7a','#f6a5ff','#9ff3e8','#d4ff7a','#ffc2a8'];
+function decorateDemo(){
+  const es=edges.slice(),esStep=es.length/60;
+  for(let k=0;k<60;k++){const e=es[Math.floor(k*esStep)];if(e)e.type=1+k%5}
+  const pool=nodes.filter(n=>n.level!==1),nsStep=pool.length/60;
+  for(let k=0;k<60;k++){const n=pool[Math.floor(k*nsStep)];if(n)n.color=DEMO_NODE_COLS[k%DEMO_NODE_COLS.length]}
+}
+/* Titel des aktuellen bzw. des früheren 167-Knoten-Demos (mit „Diah“) */
+function demoTitles(withDiah){
+  return new Set(['Anna','Ben','Clara','Daniel',...DEMO_GROUPS.flatMap(([l,ms])=>[l,...ms]),
+    ...DEMO_BRANCHES.flatMap(([, , names])=>names),
+    'Sumarno','Erna Karyati','Dina',...(withDiah?['Diah']:[]),'Teguh','Tia','Dzakira','Maryam','Rizal','Diah Septia Sari','Adam Fabio','Zahra Alycia']);
+}
+/* Das unveränderte Demo bekommt die Farben und Linientypen einmalig nachträglich */
+function isPlainDemo(){
+  if(nodes.length!==166||edges.length!==189)return false;
+  const p=nodes.find(n=>n.level===1);
+  if(!isDemoProj(p))return false;
+  if(nodes.some(n=>n.color)||edges.some(e=>(e.type|0)!==0))return false;
+  const expected=demoTitles(false);
+  return nodes.every(n=>n.level===1?n===p:expected.has(n.title));
+}
+/* Das frühere 167-Knoten-Demo (mit „Diah“) auf die korrigierte Struktur heben */
+function isPrev167Demo(){
+  if(nodes.length!==167||edges.length!==183)return false;
+  const p=nodes.find(n=>n.level===1);
+  if(!isDemoProj(p))return false;
+  const expected=demoTitles(true);
+  return nodes.every(n=>n.level===1?n===p:expected.has(n.title));
+}
+const OLD_PROJ=['Mein erstes Projekt','My first project','Proyek pertama saya','İlk projem','پروژه اول من'];
+const isDemoProj=p=>!!p&&p.level===1&&(OLD_PROJ.includes(p.title)||Object.values(I18N).some(d=>d.sampleProj===p.title));
+function isLegacyDemo(){
+  if(nodes.length!==5||edges.length!==6)return false;
+  const p=nodes.find(n=>n.level===1);
+  if(!isDemoProj(p))return false;
+  if(!['Anna','Ben','Clara','Daniel'].every(x=>nodes.some(n=>n.title===x)))return false;
+  return Object.values(I18N).some(d=>d.samplePText===(p.text||''));
+}
+/* Das frühere 55-Knoten-Demo (ohne die zwei Familienzweige) einmalig ergänzen */
+function isPrevDemo(){
+  if(nodes.length!==55||edges.length!==71)return false;
+  const p=nodes.find(n=>n.level===1);
+  if(!isDemoProj(p))return false;
+  const expected=new Set(['Anna','Ben','Clara','Daniel',...DEMO_GROUPS.flatMap(([l,ms])=>[l,...ms])]);
+  return nodes.every(n=>n.level===1?n===p:expected.has(n.title));
+}
+/* Das bisherige 67-Knoten-Demo auf die neue Version mit 167 Knoten heben */
+function isOld67Demo(){
+  if(nodes.length!==67||edges.length!==83)return false;
+  const p=nodes.find(n=>n.level===1);
+  if(!isDemoProj(p))return false;
+  const expected=new Set(['Anna','Ben','Clara','Daniel',...DEMO_GROUPS.flatMap(([l,ms])=>[l,...ms]),
+    'Sumarno','Erna Karyati','Dina','Diah','Teguh','Tia','Dzakira','Maryam','Rizal','Diah Septia Sari','Adam Fabio','Zahra Alycia']);
+  return nodes.every(n=>n.level===1?n===p:expected.has(n.title));
+}
+
+/* ---------- Start ---------- */
+let storedUI=null;try{storedUI=JSON.parse(localStorage.getItem(UIKEY)||'null')}catch(e){}
+if(storedUI&&I18N[storedUI.lang])lang=storedUI.lang;
+try{bgData=localStorage.getItem(BGKEY)||null}catch(e){}
+let loaded=false;try{const s=localStorage.getItem(KEY);if(s){load(s);loaded=true}}catch(e){}
+if(storedUI)applyUI(storedUI);
+paintBg();
+if(loaded&&(isLegacyDemo()||isPrevDemo()||isOld67Demo()||isPrev167Demo())){seedDemo();try{localStorage.setItem(KEY,dump());saveUI()}catch(e){}}
+else if(loaded&&isPlainDemo()){decorateDemo();try{localStorage.setItem(KEY,dump());saveUI()}catch(e){}}
+if(!loaded)seedDemo();
+applyI18n();updateHits();renderEd();histBtns();showAll();requestAnimationFrame(frame);setTimeout(()=>msg(t('startHint')),700);
+</script></body></html>
